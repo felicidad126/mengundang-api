@@ -84,4 +84,54 @@ export const MIGRASI: readonly Migrasi[] = [
       SELECT (SELECT count(*) FROM acara) + (SELECT count(*) FROM rsvp) + (SELECT count(*) FROM ucapan) AS n
     `,
   },
+  {
+    versi: '0002_portal_admin',
+    naik: /* sql */ `
+      -- Akun admin Helonoia untuk portal di /admin/. Akun dibuat lewat perintah CLI (admin:buat);
+      -- portal hanya bisa masuk, keluar, dan mengganti kata sandi akunnya sendiri.
+      CREATE TABLE admin (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        email text NOT NULL UNIQUE
+          CHECK (email = lower(email) AND char_length(email) BETWEEN 3 AND 254 AND email ~ '^[^@\\s]+@[^@\\s]+$'),
+        nama text NOT NULL CHECK (char_length(nama) BETWEEN 1 AND 80),
+        -- scrypt$<log2 N>$<r>$<p>$<garam>$<hash> (src/sandi.ts)
+        hash_sandi text NOT NULL CHECK (hash_sandi LIKE 'scrypt$%'),
+        -- Penguncian setelah terlalu banyak salah kata sandi berturut-turut (src/akun-admin.ts).
+        gagal_masuk smallint NOT NULL DEFAULT 0 CHECK (gagal_masuk >= 0),
+        terkunci_sampai timestamptz,
+        dibuat timestamptz NOT NULL DEFAULT now()
+      );
+
+      -- Sesi login. Yang disimpan hanya SHA-256 token; tokennya sendiri hanya ada di cookie browser.
+      CREATE TABLE sesi_admin (
+        hash_token bytea PRIMARY KEY CHECK (octet_length(hash_token) = 32),
+        admin_id bigint NOT NULL REFERENCES admin (id) ON DELETE CASCADE,
+        dibuat timestamptz NOT NULL DEFAULT now(),
+        terakhir_aktif timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX sesi_admin_per_admin ON sesi_admin (admin_id);
+
+      GRANT SELECT ON admin TO mengundang_app;
+      GRANT UPDATE (hash_sandi, gagal_masuk, terkunci_sampai) ON admin TO mengundang_app;
+      GRANT SELECT, INSERT, DELETE ON sesi_admin TO mengundang_app;
+      GRANT UPDATE (terakhir_aktif) ON sesi_admin TO mengundang_app;
+
+      -- Portal mengerjakan hal yang sama dengan perintah admin: membuat dan menghapus acara,
+      -- menghapus RSVP (hak DELETE sudah ada), dan menyembunyikan ucapan. UPDATE di acara juga
+      -- dibutuhkan oleh SELECT ... FOR UPDATE saat menghapus acara.
+      GRANT INSERT, DELETE ON acara TO mengundang_app;
+      GRANT UPDATE (nama, tanggal_acara, batas_rsvp) ON acara TO mengundang_app;
+      GRANT UPDATE (tampil) ON ucapan TO mengundang_app;
+    `,
+    turun: /* sql */ `
+      REVOKE UPDATE (tampil) ON ucapan FROM mengundang_app;
+      REVOKE UPDATE (nama, tanggal_acara, batas_rsvp) ON acara FROM mengundang_app;
+      REVOKE INSERT, DELETE ON acara FROM mengundang_app;
+      DROP TABLE sesi_admin;
+      DROP TABLE admin;
+    `,
+    dataHilang: /* sql */ `
+      SELECT count(*) AS n FROM admin
+    `,
+  },
 ];

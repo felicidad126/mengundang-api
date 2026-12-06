@@ -16,7 +16,7 @@ export const poolPemilik = () => buatPool(urlUji(), { max: 2 });
 export const poolAplikasi = () => buatPool(urlUji(), { max: 4, peran: 'mengundang_app' });
 
 export async function kosongkan(pool: pg.Pool) {
-  await pool.query('TRUNCATE acara RESTART IDENTITY CASCADE');
+  await pool.query('TRUNCATE acara, admin RESTART IDENTITY CASCADE');
 }
 
 /** Tanggal YYYY-MM-DD, `hari` hari dari hari ini (UTC). */
@@ -37,9 +37,14 @@ export async function acaraUji(
   return rows[0]!.id;
 }
 
-export function aplikasiUji(pool: pg.Pool, batas: { batasUcapanPerJam?: number; batasRsvpBaruPerJam?: number } = {}) {
+export function aplikasiUji(
+  pool: pg.Pool,
+  batas: { batasUcapanPerJam?: number; batasRsvpBaruPerJam?: number } = {},
+  dirPortal?: string,
+) {
   return buatAplikasi({
     pool,
+    dirPortal,
     konfigurasi: {
       lingkungan: 'test',
       logLevel: 'silent',

@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+import { hapusSesiKedaluwarsa } from './akun-admin.js';
 import { buatAplikasi } from './app.js';
 import { bacaKonfigurasi } from './config.js';
 import { buatPool } from './db/pool.js';
@@ -5,7 +7,9 @@ import { hapusDataKedaluwarsa } from './retensi.js';
 
 const konfigurasi = bacaKonfigurasi();
 const pool = buatPool(konfigurasi.databaseUrl);
-const app = buatAplikasi({ pool, konfigurasi });
+// Hasil `vite build` portal admin ada di dist/portal, bersebelahan dengan berkas ini.
+const dirPortal = fileURLToPath(new URL('./portal/', import.meta.url));
+const app = buatAplikasi({ pool, konfigurasi, dirPortal });
 
 pool.on('error', (err) => app.log.error({ err }, 'koneksi database idle terputus'));
 
@@ -14,7 +18,8 @@ const SEHARI = 24 * 60 * 60 * 1000;
 async function jalankanRetensi() {
   try {
     const hasil = await hapusDataKedaluwarsa(pool, konfigurasi.retensiHari);
-    app.log.info({ retensiHari: konfigurasi.retensiHari, ...hasil }, 'retensi data tamu selesai');
+    const sesiAdmin = await hapusSesiKedaluwarsa(pool);
+    app.log.info({ retensiHari: konfigurasi.retensiHari, ...hasil, sesiAdmin }, 'retensi data tamu selesai');
   } catch (err) {
     app.log.error({ err }, 'retensi data tamu gagal; dicoba lagi besok');
   }
