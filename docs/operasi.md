@@ -8,12 +8,14 @@ Untuk admin Helonoia yang memasang, merilis, dan merawat API RSVP dan buku ucapa
 | --- | --- |
 | Server | VM Helonoia (aaPanel), folder `/opt/mengundang-api` (clone repo ini) |
 | Alamat publik | `https://invitation.helonoia.com/api/` (nginx situs undangan meneruskan `/api/` ke `127.0.0.1:8090`) |
+| Portal admin | `https://invitation.helonoia.com/admin/`: kelola acara, RSVP, dan ucapan lewat browser. Disajikan service `api` yang sama; akun dibuat lewat perintah admin ([Portal admin](#portal-admin)) |
 | Service | `db` (PostgreSQL 18), `migrate` (sekali jalan), `api`, `backup`; `admin` hanya untuk perintah |
-| Database | Tidak punya port di host; jaringan `dalam` tanpa akses internet. Dua peran: `mengundang` (pemilik skema: migrasi, admin, backup) dan `mengundang_app` (API: hanya baca acara, tulis RSVP/ucapan) |
+| Database | Tidak punya port di host; jaringan `dalam` tanpa akses internet. Dua peran: `mengundang` (pemilik skema: migrasi, perintah admin, backup) dan `mengundang_app` (API dan portal: baca acara, tulis RSVP/ucapan, buat/hapus acara, sembunyikan ucapan, sesi login admin; tidak bisa membuat akun admin atau mengubah skema) |
 | Rahasia | `deploy/produksi.env` (mode 600, tidak pernah masuk git). Kunci **privat** backup tidak pernah di server |
 | Backup | Harian 01:30 WIB, terenkripsi GPG, disimpan 30 hari di `deploy/backup/`; salinan kedua ditarik VM lokal lewat Tailscale |
 | Retensi data tamu | RSVP dan ucapan dihapus otomatis 90 hari setelah tanggal acara |
 | Batas tulis | Per IP di nginx (tulis 10/menit, baca 5/detik) dan per acara per jam di API (300 ucapan baru, 600 RSVP dari perangkat baru; `MENGUNDANG_BATAS_*` di env). Ucapan ganda (nama dan isi sama dalam 10 menit) ditolak |
+| Masuk portal | 5 percobaan/menit per IP di nginx; akun terkunci 15 menit setelah 10 kali salah kata sandi berturut-turut. Sesi berakhir setelah 24 jam tidak dipakai, paling lama 7 hari |
 
 Semua perintah di bawah dijalankan dari `/opt/mengundang-api` sebagai root, dengan singkatan:
 
@@ -81,8 +83,18 @@ DC="docker compose --env-file deploy/produksi.env -f deploy/compose.yml"
 5. **nginx.** Salin [`deploy/nginx/http-mengundang.conf`](../deploy/nginx/http-mengundang.conf) ke
    `/www/server/panel/vhost/nginx/0.mengundang-api.conf`, dan tambahkan isi
    [`deploy/nginx/lokasi-api.conf`](../deploy/nginx/lokasi-api.conf) ke URL rewrite situs
-   `invitation.helonoia.com` di aaPanel (log akses untuk `/api/` dimatikan di situ). Lalu
-   `nginx -t && nginx -s reload` dan periksa `curl -s https://invitation.helonoia.com/api/health`.
+   `invitation.helonoia.com` di aaPanel (berisi `/api/` dengan log akses dimatikan, serta
+   `/api/admin/` dan `/admin/` untuk portal admin). Lalu `nginx -t && nginx -s reload` dan periksa
+   `curl -s https://invitation.helonoia.com/api/health`.
+
+6. **Akun portal admin.** Satu akun per orang; kata sandi diminta dua kali tanpa tampil di layar
+   (minimal 12 karakter):
+
+   ```bash
+   $DC run --rm admin admin:buat --email mimin@helonoia.com --nama "Mimin"
+   ```
+
+   Lalu buka `https://invitation.helonoia.com/admin/` dan masuk dengan email dan kata sandi itu.
 
 ## Rilis versi baru
 
@@ -90,7 +102,8 @@ DC="docker compose --env-file deploy/produksi.env -f deploy/compose.yml"
    produksi (termasuk backup dan latihan restore), lalu menerbitkannya ke GHCR. Ringkasan job
    berisi baris `ghcr.io/felicidad126/mengundang-api@sha256:...`.
 2. Di server: `git -C /opt/mengundang-api pull` (compose, skrip backup), ganti `MENGUNDANG_IMAGE`
-   di `deploy/produksi.env` dengan digest itu, lalu:
+   di `deploy/produksi.env` dengan digest itu (bila `deploy/nginx/` ikut berubah, pasang ulang
+   seperti di Pemasangan pertama langkah 5), lalu:
 
    ```bash
    $DC exec -T backup bash /scripts/backup.sh   # backup sebelum migrasi
@@ -111,6 +124,39 @@ DC="docker compose --env-file deploy/produksi.env -f deploy/compose.yml"
    `--hapus-semua-data` hanya bila memang disengaja.
 
 Migrasi tidak pernah berjalan dari aplikasi; selalu lewat service `migrate` sebelum `api` menyala.
+
+## Portal admin
+
+`https://invitation.helonoia.com/admin/` mengerjakan hal yang sama dengan perintah admin satu per
+satu: membuat acara (dan menyalin tag acaranya), melihat rekap, melihat dan menghapus RSVP,
+mengunduh CSV, menyembunyikan atau menampilkan ucapan, dan menghapus acara (slug harus diketik
+ulang). Pembersihan spam per rentang waktu tetap lewat perintah admin
+([Membereskan banjir spam](#membereskan-banjir-spam)).
+
+Akun hanya dibuat dan dikelola lewat perintah admin; portal hanya bisa masuk, keluar, dan mengganti
+kata sandi akunnya sendiri.
+
+```bash
+$DC run --rm admin admin:buat --email nama@helonoia.com --nama "Nama"   # kata sandi diminta 2 kali
+$DC run --rm admin admin:daftar                                          # email, nama, terkunci sampai, jumlah sesi
+$DC run --rm admin admin:sandi --email nama@helonoia.com                 # lupa sandi atau akun terkunci
+$DC run --rm admin admin:hapus --email nama@helonoia.com                 # orangnya tidak lagi mengurus
+```
+
+- **Salah kata sandi 10 kali berturut-turut** mengunci akun 15 menit. Portal menulis berapa lama
+  lagi; `admin:sandi` membuka kuncinya dengan kata sandi baru. nginx juga membatasi 5 percobaan
+  masuk per menit per IP.
+- **Sesi** disimpan di cookie `mengundang_admin` (HttpOnly, Secure, SameSite=Strict, hanya untuk
+  `/api/admin`). Database hanya menyimpan hash-nya, jadi isi database atau backup tidak bisa
+  dipakai untuk masuk. Sesi berakhir setelah 24 jam tidak dipakai dan paling lama 7 hari.
+- `admin:sandi` dan `admin:hapus` mengakhiri semua sesi akun itu; mengganti kata sandi di portal
+  mengakhiri sesinya di perangkat lain. Bila curiga ada yang masuk tanpa izin, jalankan
+  `admin:sandi` untuk akun itu.
+- Permintaan tulis portal hanya diterima dari origin di `MENGUNDANG_ASAL`; halaman portal memakai CSP
+  yang hanya memuat berkas dari situs sendiri.
+- Konsekuensi portal di database: peran aplikasi `mengundang_app` kini juga boleh membuat dan
+  menghapus acara serta menyembunyikan ucapan. Ia tetap tidak bisa membuat akun admin, mengganti
+  email admin, atau mengubah skema.
 
 ## Perintah admin
 
@@ -207,11 +253,23 @@ latihan yang sama di setiap push.
    ```bash
    $DC exec -T db psql -U mengundang -d mengundang <<'SQL'
    GRANT USAGE ON SCHEMA public TO mengundang_app;
+   -- 0001_awal
    GRANT SELECT ON acara TO mengundang_app;
    GRANT SELECT, INSERT, UPDATE, DELETE ON rsvp TO mengundang_app;
    GRANT SELECT, INSERT, DELETE ON ucapan TO mengundang_app;
+   -- 0002_portal_admin
+   GRANT SELECT ON admin TO mengundang_app;
+   GRANT UPDATE (hash_sandi, gagal_masuk, terkunci_sampai) ON admin TO mengundang_app;
+   GRANT SELECT, INSERT, DELETE ON sesi_admin TO mengundang_app;
+   GRANT UPDATE (terakhir_aktif) ON sesi_admin TO mengundang_app;
+   GRANT INSERT, DELETE ON acara TO mengundang_app;
+   GRANT UPDATE (nama, tanggal_acara, batas_rsvp) ON acara TO mengundang_app;
+   GRANT UPDATE (tampil) ON ucapan TO mengundang_app;
    SQL
    ```
+
+   Daftar ini sama dengan `GRANT` di migrasi (`src/db/migrasi.ts`); migrasi baru yang menambah hak
+   juga ditambahkan di sini.
 
 4. `$DC up -d --wait`, periksa `/api/health` dan `acara:daftar`, lalu hapus kunci dari server:
    `shred -u /root/pulih/*`.
@@ -288,8 +346,10 @@ perlu kunci privat untuk menyimpannya.
   laju tidak dicatat, dan API hanya melihat alamat nginx (127.0.0.1). Log akses halaman statis situs
   (`/www/wwwlogs/invitation.helonoia.com.log`) tetap mencatat IP pengunjung, sesuai rotasi log
   aaPanel. Log container dirotasi (3 × 10 MB per service).
-- RSVP dan nomor WhatsApp hanya bisa dibaca lewat perintah admin. Ucapan bersifat publik untuk tamu
-  undangan itu.
+- Pengecualian: `/admin/` dan `/api/admin/` hanya dipakai admin Helonoia, jadi tetap tercatat di log
+  akses situs, termasuk IP setiap percobaan masuk portal (untuk menelusuri tebakan kata sandi).
+- RSVP dan nomor WhatsApp hanya bisa dibaca admin Helonoia: lewat perintah admin atau portal admin
+  (harus masuk). Ucapan bersifat publik untuk tamu undangan itu.
 - Setiap hari API menghapus RSVP dan ucapan acara yang tanggalnya lewat lebih dari
   `MENGUNDANG_RETENSI_HARI` (bawaan 90) hari. Backup yang memuat data itu ikut habis setelah 30 hari
   di server dan 90 hari di VM lokal.

@@ -23,12 +23,22 @@ describe('migrasi', () => {
         )
       ).rows.map((r) => r.t);
     try {
-      expect((await jalankanMigrasi(pool, 'naik')).diterapkan).toEqual(['0001_awal']);
-      expect(await tabel()).toEqual(['acara', 'rsvp', 'skema_migrasi', 'ucapan']);
+      expect((await jalankanMigrasi(pool, 'naik')).diterapkan).toEqual(['0001_awal', '0002_portal_admin']);
+      expect(await tabel()).toEqual(['acara', 'admin', 'rsvp', 'sesi_admin', 'skema_migrasi', 'ucapan']);
       expect((await jalankanMigrasi(pool, 'naik')).diterapkan).toEqual([]);
 
       // Pengaman: tanpa konfirmasi atau dengan versi lain, ditolak dan skema utuh.
       await expect(jalankanMigrasi(pool, 'turun')).rejects.toThrow(MigrasiDitolak);
+      await expect(jalankanMigrasi(pool, 'turun', undefined, { konfirmasi: '0001_awal' })).rejects.toThrow(
+        '--konfirmasi 0002_portal_admin',
+      );
+      // Akun admin ikut hilang bila 0002 dibatalkan.
+      await pool.query("INSERT INTO admin (email, nama, hash_sandi) VALUES ('a@b.c', 'A', 'scrypt$x')");
+      await expect(jalankanMigrasi(pool, 'turun', undefined, { konfirmasi: '0002_portal_admin' })).rejects.toThrow('1 baris data');
+      expect(
+        (await jalankanMigrasi(pool, 'turun', undefined, { konfirmasi: '0002_portal_admin', hapusSemuaData: true })).dibatalkan,
+      ).toEqual(['0002_portal_admin']);
+      expect(await tabel()).toEqual(['acara', 'rsvp', 'skema_migrasi', 'ucapan']);
       await expect(jalankanMigrasi(pool, 'turun', undefined, { konfirmasi: '0002_lain' })).rejects.toThrow('--konfirmasi 0001_awal');
       // Masih ada data: ditolak tanpa --hapus-semua-data.
       await pool.query("INSERT INTO acara (slug, nama, tanggal_acara) VALUES ('ada-data', 'A', current_date)");
@@ -36,7 +46,7 @@ describe('migrasi', () => {
       expect(await tabel()).toEqual(['acara', 'rsvp', 'skema_migrasi', 'ucapan']);
       expect((await jalankanMigrasi(pool, 'turun', undefined, { konfirmasi: '0001_awal', hapusSemuaData: true })).dibatalkan).toEqual(['0001_awal']);
       expect(await tabel()).toEqual(['skema_migrasi']);
-      expect((await jalankanMigrasi(pool, 'naik')).diterapkan).toEqual(['0001_awal']);
+      expect((await jalankanMigrasi(pool, 'naik')).diterapkan).toEqual(['0001_awal', '0002_portal_admin']);
 
       await pool.query("INSERT INTO skema_migrasi (versi) VALUES ('9999_dari_masa_depan')");
       await expect(jalankanMigrasi(pool, 'naik')).rejects.toThrow('tidak dikenal');
@@ -57,11 +67,21 @@ describe('hak peran aplikasi (mengundang_app)', () => {
     await expect(pool.query('SELECT count(*) FROM rsvp')).resolves.toBeTruthy();
   });
 
+  // Portal admin (0002): membuat/menghapus acara dan menyembunyikan ucapan, tidak lebih.
+  it('boleh mengerjakan pekerjaan portal admin', async () => {
+    await expect(pool.query("INSERT INTO acara (slug, nama, tanggal_acara) VALUES ('hak-uji', 'x', current_date)")).resolves.toBeTruthy();
+    await expect(pool.query("SELECT id FROM acara WHERE slug = 'hak-uji' FOR UPDATE")).resolves.toBeTruthy();
+    await expect(pool.query('UPDATE ucapan SET tampil = tampil WHERE false')).resolves.toBeTruthy();
+    await expect(pool.query("DELETE FROM acara WHERE slug = 'hak-uji'")).resolves.toBeTruthy();
+  });
+
   it.each([
-    ["INSERT INTO acara (slug, nama, tanggal_acara) VALUES ('x', 'x', current_date)", 'permission denied'],
-    ['UPDATE acara SET nama = nama', 'permission denied'],
-    ['DELETE FROM acara', 'permission denied'],
-    ['UPDATE ucapan SET tampil = false', 'permission denied'],
+    ['UPDATE acara SET slug = slug', 'permission denied'],
+    ['UPDATE ucapan SET pesan = pesan', 'permission denied'],
+    ["INSERT INTO admin (email, nama, hash_sandi) VALUES ('a@b.c', 'A', 'scrypt$x')", 'permission denied'],
+    ['UPDATE admin SET email = email', 'permission denied'],
+    ['DELETE FROM admin', 'permission denied'],
+    ['UPDATE sesi_admin SET admin_id = admin_id', 'permission denied'],
     ['DROP TABLE ucapan', 'must be owner'],
     ['ALTER TABLE rsvp ADD COLUMN x int', 'must be owner'],
     ['CREATE TABLE coba (id int)', 'permission denied'],

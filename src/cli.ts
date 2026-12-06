@@ -15,7 +15,9 @@ import {
   hapusRsvpRentang,
   type Rentang,
 } from './admin.js';
+import { buatAdmin, daftarAdmin, hapusAdmin, resetSandiAdmin } from './akun-admin.js';
 import { buatPool } from './db/pool.js';
+import { bacaSandi } from './tanya-sandi.js';
 
 const BANTUAN = `Perintah (waktu "YYYY-MM-DD" atau "YYYY-MM-DD HH:MM" menurut --zona, bawaan Asia/Jakarta):
   acara:buat --slug <slug> --nama "<nama>" --tanggal YYYY-MM-DD [--batas-rsvp YYYY-MM-DD] [--zona Asia/Jakarta]
@@ -31,7 +33,13 @@ const BANTUAN = `Perintah (waktu "YYYY-MM-DD" atau "YYYY-MM-DD HH:MM" menurut --
   ucapan:sembunyikan <id>
   ucapan:sembunyikan --acara <slug> --sejak "<waktu>" [--sampai "<waktu>"]
   ucapan:tampilkan <id>
-  ucapan:tampilkan --acara <slug> --sejak "<waktu>" [--sampai "<waktu>"]`;
+  ucapan:tampilkan --acara <slug> --sejak "<waktu>" [--sampai "<waktu>"]
+
+Akun portal admin (/admin/). Kata sandi diketik di terminal (tidak tampil), minimal 12 karakter:
+  admin:buat --email <email> --nama "<nama>"
+  admin:sandi --email <email>                     reset kata sandi, buka kunci, akhiri semua sesinya
+  admin:daftar
+  admin:hapus --email <email>`;
 
 const waktuLokal = (d: Date | null, zona = 'Asia/Jakarta') =>
   d ? d.toLocaleString('sv-SE', { timeZone: zona, hour12: false }).slice(0, 16) : '-';
@@ -62,6 +70,7 @@ async function jalankan(argv: string[]): Promise<number> {
       sampai: { type: 'string' },
       konfirmasi: { type: 'string' },
       ya: { type: 'boolean', default: false },
+      email: { type: 'string' },
     },
   });
   if (!perintah || perintah === 'bantuan' || perintah === '--help') {
@@ -168,6 +177,34 @@ async function jalankan(argv: string[]): Promise<number> {
         }
         const n = await aturTampilUcapanRentang(pool, values.acara!, r, tampil);
         console.log(`${n} ucapan acara ${values.acara} ${kata} (${keteranganRentang(r)})`);
+        return 0;
+      }
+      case 'admin:buat': {
+        if (!values.email) throw new GalatAdmin('sebutkan --email');
+        if (!values.nama) throw new GalatAdmin('sebutkan --nama');
+        const sandi = await bacaSandi();
+        const a = await buatAdmin(pool, { email: values.email, nama: values.nama, sandi });
+        console.log(`Admin dibuat: ${a.email} (${a.nama}). Masuk di /admin/.`);
+        return 0;
+      }
+      case 'admin:sandi': {
+        if (!values.email) throw new GalatAdmin('sebutkan --email');
+        await resetSandiAdmin(pool, values.email, await bacaSandi());
+        console.log(`Kata sandi ${values.email} diganti; kunci dibuka dan semua sesinya diakhiri.`);
+        return 0;
+      }
+      case 'admin:daftar': {
+        const daftar = await daftarAdmin(pool);
+        cetakTabel(
+          ['email', 'nama', 'dibuat_wib', 'terkunci_sampai_wib', 'sesi'],
+          daftar.map((a) => [a.email, a.nama, waktuLokal(a.dibuat), waktuLokal(a.terkunci_sampai), a.sesi]),
+        );
+        return 0;
+      }
+      case 'admin:hapus': {
+        if (!values.email) throw new GalatAdmin('sebutkan --email');
+        await hapusAdmin(pool, values.email);
+        console.log(`Admin ${values.email} dihapus beserta semua sesinya.`);
         return 0;
       }
       default:

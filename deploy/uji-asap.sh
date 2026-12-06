@@ -81,16 +81,50 @@ harus 200 "kirim RSVP" -X PUT "${json[@]}" \
 "${compose[@]}" run --rm -T admin rsvp:ekspor uji-asap >"$work/rsvp.csv"
 grep -q '"Sari","Hadir","2","6281234567890"' "$work/rsvp.csv" || gagal "CSV tidak berisi RSVP: $(cat "$work/rsvp.csv")"
 log "LULUS  ekspor CSV"
-"${compose[@]}" run --rm -T admin acara:daftar | grep -qP '^uji-asap\tUji & Asap\t2099-01-01\t2098-12-26 00:00\t1\t2\t0\t0\t1$' ||
-  gagal "acara:daftar tidak sesuai"
+# Lewat <<< bukan pipa: grep -q berhenti di baris pertama yang cocok, dan dengan pipefail itu bisa
+# membuat perintah di depannya gagal karena SIGPIPE.
+grep -qP '^uji-asap\tUji & Asap\t2099-01-01\t2098-12-26 00:00\t1\t2\t0\t0\t1$' \
+  <<<"$("${compose[@]}" run --rm -T admin acara:daftar)" || gagal "acara:daftar tidak sesuai"
 log "LULUS  acara:daftar"
+
+log "Portal admin"
+# Kata sandi lewat stdin, seperti `admin:buat` tanpa terminal (src/tanya-sandi.ts).
+sandi_admin=$(openssl rand -hex 16)
+printf '%s\n' "$sandi_admin" |
+  "${compose[@]}" run --rm -T admin admin:buat --email uji@mengundang.invalid --nama 'Uji Asap' >/dev/null
+grep -q 'uji@mengundang.invalid' <<<"$("${compose[@]}" run --rm -T admin admin:daftar)" ||
+  gagal "admin:daftar tidak memuat akun baru"
+log "LULUS  admin:buat dan admin:daftar"
+harus 200 "halaman portal" -D "$work/kepala" "$base/admin/"
+grep -q '<div id="app">' "$work/badan" || gagal "halaman portal tidak berisi aplikasi"
+grep -qi "^content-security-policy: default-src 'self'" "$work/kepala" || gagal "halaman portal tanpa CSP"
+aset=$(grep -o '/admin/assets/[^"]*\.js' "$work/badan" | head -n 1)
+[[ -n "$aset" ]] || gagal "halaman portal tidak memuat skrip"
+harus 200 "aset portal" "$base$aset"
+harus 401 "masuk dengan kata sandi salah" -X POST "${json[@]}" \
+  -d '{"email":"uji@mengundang.invalid","sandi":"bukan-kata-sandinya"}' "$base/api/admin/masuk"
+harus 200 "masuk portal" -D "$work/kepala" -X POST "${json[@]}" \
+  -d "{\"email\":\"uji@mengundang.invalid\",\"sandi\":\"$sandi_admin\"}" "$base/api/admin/masuk"
+grep -qi '^set-cookie: mengundang_admin=.*; secure' "$work/kepala" || gagal "cookie sesi tanpa Secure di produksi"
+# Dikirim manual: curl tidak mengirim cookie Secure lewat http biasa.
+kue=$(grep -io '^set-cookie: mengundang_admin=[^;]*' "$work/kepala" | cut -d' ' -f2)
+harus 401 "data admin tanpa sesi" "$base/api/admin/acara"
+harus 200 "daftar acara di portal" -H "cookie: $kue" "$base/api/admin/acara"
+grep -q '"slug":"uji-asap"' "$work/badan" || gagal "portal tidak melihat acara: $(cat "$work/badan")"
+harus 200 "CSV dari portal" -H "cookie: $kue" "$base/api/admin/acara/uji-asap/rsvp.csv"
+grep -q '"Sari","Hadir","2","6281234567890"' "$work/badan" || gagal "CSV portal tidak berisi RSVP: $(cat "$work/badan")"
+harus 403 "tulis admin dari origin lain ditolak" -X POST -H 'origin: https://contoh.com' -H "cookie: $kue" \
+  "$base/api/admin/keluar"
+harus 204 "keluar portal" -X POST -H 'origin: https://invitation.helonoia.com' -H "cookie: $kue" "$base/api/admin/keluar"
+harus 401 "sesi tidak berlaku setelah keluar" -H "cookie: $kue" "$base/api/admin/saya"
 
 log "Pengaman migrasi"
 if "${compose[@]}" run --rm -T migrate node dist/db/migrate.js down >"$work/turun.log" 2>&1; then
   gagal "migrate down tanpa --konfirmasi seharusnya ditolak"
 fi
 grep -q 'DITOLAK' "$work/turun.log" || gagal "migrate down tanpa --konfirmasi: pesan tidak sesuai: $(cat "$work/turun.log")"
-if "${compose[@]}" run --rm -T migrate node dist/db/migrate.js down --konfirmasi 0001_awal >"$work/turun.log" 2>&1; then
+# Migrasi terbaru menghapus tabel akun admin, yang sekarang berisi satu akun.
+if "${compose[@]}" run --rm -T migrate node dist/db/migrate.js down --konfirmasi 0002_portal_admin >"$work/turun.log" 2>&1; then
   gagal "migrate down dengan data seharusnya ditolak tanpa --hapus-semua-data"
 fi
 grep -q 'hapus-semua-data' "$work/turun.log" || gagal "migrate down dengan data: pesan tidak sesuai: $(cat "$work/turun.log")"

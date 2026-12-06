@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# Satu image untuk tiga peran: migrasi (dist/db/migrate.js), API (dist/main.js), dan perintah
-# admin (dist/cli.js). Dibangun dari akar repo:
+# Satu image untuk tiga peran: migrasi (dist/db/migrate.js), API (dist/main.js, termasuk portal
+# admin di /admin/), dan perintah admin (dist/cli.js). Dibangun dari akar repo:
 #   docker build -f deploy/Dockerfile -t mengundang-api .
 #
 # Jaringan dengan proxy pemeriksa TLS: berikan sertifikat CA-nya lewat
@@ -22,11 +22,16 @@ RUN --mount=type=secret,id=extra_ca \
 
 COPY tsconfig.json tsconfig.build.json ./
 COPY src ./src
-# Build, lalu kumpulkan hasil build + dependensi produksi saja ke /out.
+COPY portal ./portal
+# Build API dan portal admin (Vite menulis ke dist/portal, disajikan API di /admin/), lalu
+# kumpulkan hasil build + dependensi produksi saja ke /out. Paket frontend hanya devDependencies,
+# jadi tidak ikut ke image akhir.
 RUN --mount=type=secret,id=extra_ca \
     --mount=type=cache,id=mengundang-pnpm-store,target=/root/.local/share/pnpm/store \
     if [ -s /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi \
  && pnpm exec tsc -p tsconfig.build.json \
+ && pnpm run build:portal \
+ && test -s dist/portal/index.html \
  && mkdir /out && cp -r package.json pnpm-lock.yaml dist /out/ \
  && cd /out && pnpm install --prod --frozen-lockfile --ignore-scripts
 

@@ -18,12 +18,36 @@ tamu ke API ini lewat `/acara.js` di situs. Demo tema di katalog tidak memanggil
 
 Galat selalu berbentuk `{ "galat": "<kode>", "pesan": "<teks untuk tamu>" }`. Permintaan tulis dari
 browser hanya diterima dari origin di `ASAL_DIIZINKAN` dan harus JSON. Pembatasan laju ada di nginx.
-Belum ada endpoint untuk mempelai; data dibaca admin lewat perintah CLI (portal customer menyusul).
+Belum ada endpoint untuk mempelai (portal customer menyusul).
+
+### Portal admin
+
+Admin Helonoia mengelola acara, RSVP, dan ucapan di `/admin/` (Vue 3 + Tabler, disajikan API ini)
+atau lewat perintah CLI. Akun dibuat dengan `admin:buat` ([`docs/operasi.md`](docs/operasi.md#portal-admin)).
+
+| Metode | Jalur | Isi |
+| --- | --- | --- |
+| POST | `/api/admin/masuk` | `{ email, sandi }` → cookie sesi; 401 bila salah, 429 bila akun terkunci |
+| POST | `/api/admin/keluar` | akhiri sesi |
+| GET | `/api/admin/saya` | akun yang sedang masuk |
+| PUT | `/api/admin/sandi` | `{ sandi_lama, sandi_baru }`; sesi di perangkat lain diakhiri |
+| GET, POST | `/api/admin/acara` | semua acara dengan rekap; buat acara `{ slug, nama, tanggal, batas_rsvp?, zona }` → acara + tag |
+| GET, DELETE | `/api/admin/acara/:slug` | satu acara; hapus beserta RSVP dan ucapannya (`{ konfirmasi: "<slug>" }`) |
+| GET | `/api/admin/acara/:slug/rsvp`, `…/rsvp.csv?zona=` | semua RSVP termasuk nomor WhatsApp; CSV yang sama dengan `rsvp:ekspor` |
+| DELETE | `/api/admin/rsvp/:id` | hapus satu RSVP |
+| GET | `/api/admin/acara/:slug/ucapan` | semua ucapan, termasuk yang disembunyikan |
+| PATCH | `/api/admin/ucapan/:id` | `{ tampil }`: sembunyikan atau tampilkan lagi |
+
+Selain `masuk`, semua butuh cookie `mengundang_admin` (HttpOnly, SameSite=Strict, Secure di
+produksi; database hanya menyimpan SHA-256-nya). Semua permintaan tulis admin, termasuk `masuk`
+dan `keluar`, wajib membawa Origin dari `ASAL_DIIZINKAN`.
 
 ## Susunan
 
 - Node 26 LTS, TypeScript, Fastify, `pg`; migrasi SQL eksplisit dengan jalur turun (`src/db/migrasi.ts`).
-- Satu image untuk migrasi, API, dan perintah admin ([`deploy/Dockerfile`](deploy/Dockerfile)).
+- Portal admin di `portal/` (Vue 3, Tabler, Vite): dibangun ke `dist/portal` dan disajikan API di
+  `/admin/` dengan CSP ketat. Paket frontend hanya `devDependencies`, jadi tidak masuk image akhir.
+- Satu image untuk migrasi, API (termasuk portal), dan perintah admin ([`deploy/Dockerfile`](deploy/Dockerfile)).
 - Produksi: [`deploy/compose.yml`](deploy/compose.yml) — database tanpa port host di jaringan internal
   tanpa internet; container aplikasi (`api`, `migrate`, `admin`) hanya-baca, bukan root, tanpa
   capability; `db` dan `backup` memakai image PostgreSQL resmi (start sebagai root, `backup` hanya
@@ -50,3 +74,15 @@ docker build -f deploy/Dockerfile -t mengundang-api:lokal . && MENGUNDANG_IMAGE=
 Uji API memakai PostgreSQL asli dan menjalankan API dengan hak peran `mengundang_app`, sama seperti
 di server. CI menjalankan semua langkah di atas di setiap push, dan di `main` menerbitkan image yang
 lolos ke GHCR.
+
+Portal admin dengan muat ulang otomatis: jalankan API lokal di port 3000 terhadap database yang sudah
+dimigrasi (tanpa `ASAL_DIIZINKAN`, Origin tidak diperiksa di luar production), buat akun, lalu
+jalankan Vite. Vite meneruskan `/api` ke API itu.
+
+```bash
+pnpm build
+DATABASE_URL=postgres://pemilik:sandi@localhost:5432/mengundang_dev node dist/db/migrate.js up
+DATABASE_URL=postgres://pemilik:sandi@localhost:5432/mengundang_dev node dist/cli.js admin:buat --email saya@contoh.com --nama Saya
+MENGUNDANG_ENV=development PORT=3000 DATABASE_URL=postgres://mengundang_app:sandi@localhost:5432/mengundang_dev node dist/main.js
+pnpm dev:portal   # http://localhost:5173/admin/
+```
