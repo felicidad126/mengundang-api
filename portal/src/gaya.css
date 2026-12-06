@@ -1,0 +1,59 @@
+/* Penyesuaian kecil di atas Tabler. Warna selalu dari token Tabler, supaya tema gelap ikut benar. */
+
+:root {
+  /* Ungu tua Helonoia (`deep` di DESIGN.md katalog): teks putih di atasnya tetap terbaca. */
+  --tblr-primary: #7c3fd6;
+  --tblr-primary-rgb: 124, 63, 214;
+}
+
+/* Teks bebas dari tamu (ucapan, pesan RSVP): baris baru dipertahankan, kata panjang dipatahkan. */
+.teks-tamu {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Kolom tabel yang tidak boleh terlipat (tanggal, angka). */
+.tanpa-lipat {
+  white-space: nowrap;
+}
+
+/* Tag acara: kode yang bisa dipilih dan disalin. */
+.kode-tag {
+  display: block;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  user-select: all;
+}
+
+/* Latar gelap di belakang modal, mengikuti token Tabler. Di tema gelap --tblr-dark hampir sama
+   dengan warna halaman, jadi latarnya dipertegas supaya modal tetap menonjol. */
+.vfm__overlay {
+  background-color: color-mix(in oklab, var(--tblr-dark) 55%, transparent);
+}
+
+[data-bs-theme='dark'] .vfm__overlay {
+  background-color: rgb(0 0 0 / 0.6);
+}
+
+/* Formulir satu kolom tidak perlu selebar layar. */
+.kartu-formulir {
+  max-width: 44rem;
+}
+
+/*
+ * Elemen berposisi absolut di dalam tabel (mis. label .visually-hidden di kepala kolom) memakai
+ * wadah berposisi terdekat. Tanpa ini wadahnya kartu di luar .table-responsive, sehingga elemen itu
+ * lolos dari area geser tabel dan membuat seluruh halaman bisa digeser ke samping di layar HP.
+ */
+.table-responsive {
+  position: relative;
+}
+
+/* Kolom berisi teks tamu di tabel: cukup lebar supaya nama tidak terpotong per huruf. */
+.kolom-nama {
+  min-width: 9rem;
+}
+.kolom-pesan {
+  min-width: 14rem;
+}
