@@ -147,7 +147,7 @@ memakai acara uji yang dihapus setelahnya).
 | D2 | Node 26 + Fastify + `pg` + migrasi SQL, bukan NestJS/TypeORM | Hanya 7 endpoint; lebih sedikit dependensi dan lebih mudah dirawat. Pola deploy, CI, dan backup tetap sama dengan `tyio` |
 | D3 | Stack sendiri (db, migrate, api, backup), terpisah dari `tyio-staging` | Reset atau migrasi staging tyio tidak menyentuh data tamu |
 | D4 | API satu origin di `/api/` lewat nginx yang sudah ada | Tanpa CORS; TLS sudah ada |
-| D5 | Belum ada endpoint kelola; admin memakai perintah CLI di server | Portal customer dibuat terpisah nanti; endpoint dengan token sekarang akan terbuang |
+| D5 | Belum ada endpoint kelola; admin memakai perintah CLI di server (untuk admin Helonoia diganti D14) | Portal customer dibuat terpisah nanti; endpoint dengan token sekarang akan terbuang |
 | D6 | IP tamu tidak disimpan; pembatasan di nginx | Minimisasi data pribadi (UU PDP) |
 | D7 | Backup GPG kunci publik, kunci privat tidak pernah di server | Server dibobol ≠ backup terbaca |
 | D8 | Rilis API manual: ganti digest image di env lalu `up -d --wait` | Migrasi database selalu disengaja, tidak otomatis tiap push |
@@ -156,6 +156,7 @@ memakai acara uji yang dihapus setelahnya).
 | D11 | Tanpa `--batas-rsvp`, RSVP ditutup di akhir hari acara (review PR #1) | Sebelumnya terbuka sampai retensi habis (90 hari setelah acara) |
 | D12 | `migrate down` wajib `--konfirmasi <versi>`; bila ikut menghapus data, juga `--hapus-semua-data` (review PR #1) | Satu perintah salah ketik tidak boleh menghapus semua data |
 | D13 | Log akses nginx untuk `/api/` dimatikan, penolakan batas laju tidak dicatat (review PR #1) | API dan database tidak menyimpan IP tamu, dan log nginx `/api/` pun tidak |
+| D14 | Portal admin internal di `/admin/` (6 Desember 2026): di mengundang-api, login email + kata sandi (akun lewat CLI, sesi cookie), cakupan sama dengan perintah admin satu per satu, Vue 3 + Tabler. Peran `mengundang_app` mendapat hak buat/hapus acara dan sembunyikan ucapan. `/admin/` dan `/api/admin/` tetap tercatat di log akses nginx | Admin Helonoia butuh antarmuka browser; satu origin dan satu image dengan API. Portal customer tetap rencana terpisah |
 
 ## Belum ditentukan
 
