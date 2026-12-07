@@ -51,7 +51,9 @@ printf 'restrict,from="%s",command="%s -ro %s" %s\n' "$asal" "$rrsync" "$folder"
 chown root:root /var/lib/tarik-backup/.ssh/authorized_keys
 chmod 644 /var/lib/tarik-backup/.ssh/authorized_keys
 
-if sshd -T 2>/dev/null | grep -qiE '^(allowusers|allowgroups) '; then
+# Lewat <<< bukan pipa: grep -q berhenti di baris pertama yang cocok, dan dengan pipefail sshd
+# yang terkena SIGPIPE membuat kondisi ini salah, tepat saat peringatannya dibutuhkan.
+if grep -qiE '^(allowusers|allowgroups) ' <<<"$(sshd -T 2>/dev/null)"; then
   echo "PERHATIAN: sshd memakai AllowUsers/AllowGroups; tambahkan tarik-backup ke sana." >&2
 fi
 
