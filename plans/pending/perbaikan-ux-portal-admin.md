@@ -193,6 +193,15 @@ Berkas: `src/admin.ts`, `src/galat.ts`, `src/rute/admin.ts`, `test/portal-admin.
 
 | Fase | Status |
 | --- | --- |
-| Fase 1 — batas RSVP, cincin fokus, kolom sandi | belum mulai |
+| Fase 1 — batas RSVP, cincin fokus, kolom sandi | selesai di cabang, PR dibuka; menunggu merge dan rilis migrasi 0003 |
 | Fase 2 — detail dan daftar acara | belum mulai |
 | Fase 3 — form, keyboard, bahasa | belum mulai |
+
+Catatan Fase 1:
+- Baris batas RSVP pindah dari kartu "Pasang di undangan" ke kepala halaman detail. Acara tanpa
+  batas belum menampilkan apa pun di sana; tulisan "Tanpa batas RSVP" tetap di langkah 2.4.
+- `portal/src/format.ts` mengimpor `./tipe.js` (berakhiran .js) karena kini juga diimpor uji Node.
+- `deploy/uji-asap.sh`: 0003 diturunkan lalu dinaikkan lagi, dan zona acara uji diperiksa lewat psql.
+- Bukti: `pnpm lint`, `pnpm build`, `pnpm test` (91 uji) lulus; skrip pemeriksa: batas WITA tampil
+  "11 Des 2026, 24.00 WITA" dari perangkat WIB maupun WIT, cincin fokus 5,93:1 (terang) dan 4,64:1
+  (gelap), kolom email dan sandi 40 px, tanpa geser samping di 375/768/1440 px.
