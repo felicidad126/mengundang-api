@@ -77,7 +77,7 @@ onMounted(muat);
               <span v-if="!u.tampil" class="badge bg-secondary-lt">Disembunyikan</span>
             </div>
             <p class="mb-0 mt-1 teks-tamu" :class="{ 'text-secondary': !u.tampil }">{{ u.pesan }}</p>
-            <div v-if="galatUcapan.get(u.id)" class="text-danger small mt-1" role="alert">{{ galatUcapan.get(u.id) }}</div>
+            <div v-if="galatUcapan.get(u.id)" class="text-danger mt-1" role="alert">{{ galatUcapan.get(u.id) }}</div>
           </div>
           <button
             v-if="u.tampil"

@@ -1,6 +1,6 @@
 // Format tanggal, waktu, dan label untuk tampilan. Semua dalam bahasa Indonesia.
 // Berakhiran .js karena berkas ini juga diimpor uji Node (test/portal-format.test.ts).
-import type { Kehadiran } from './tipe.js';
+import type { Kehadiran, Rsvp } from './tipe.js';
 
 const tanggalPanjang = new Intl.DateTimeFormat('id-ID', {
   weekday: 'long',
@@ -95,6 +95,58 @@ export type StatusAcara = 'akan-datang' | 'hari-ini' | 'lewat';
 export function statusAcara(tanggal: string, sekarang = hariIni()): StatusAcara {
   if (tanggal > sekarang) return 'akan-datang';
   return tanggal === sekarang ? 'hari-ini' : 'lewat';
+}
+
+export interface KelompokAcara<T> {
+  status: StatusAcara;
+  acara: T[];
+}
+
+/**
+ * Acara dikelompokkan untuk daftar: Hari ini, lalu Akan datang (terdekat dulu), lalu Sudah lewat
+ * (terbaru dulu). Kelompok kosong tidak ikut.
+ */
+export function kelompokkanAcara<T extends { tanggal_acara: string }>(daftar: T[], sekarang = hariIni()): KelompokAcara<T>[] {
+  const urutan: Record<StatusAcara, (a: T, b: T) => number> = {
+    'hari-ini': () => 0,
+    'akan-datang': (a, b) => a.tanggal_acara.localeCompare(b.tanggal_acara),
+    lewat: (a, b) => b.tanggal_acara.localeCompare(a.tanggal_acara),
+  };
+  return (['hari-ini', 'akan-datang', 'lewat'] as const)
+    .map((status) => ({
+      status,
+      acara: daftar.filter((a) => statusAcara(a.tanggal_acara, sekarang) === status).sort(urutan[status]),
+    }))
+    .filter((k) => k.acara.length > 0);
+}
+
+const tanpaAksen = (teks: string) =>
+  teks
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/**
+ * Cocokkan satu RSVP dengan kata pencarian: bagian dari nama (huruf besar/kecil dan aksen
+ * diabaikan), atau bagian dari nomor WhatsApp (angkanya saja, minimal 3; awalan 0 dibaca 62).
+ * Kata kosong cocok dengan semua.
+ */
+export function cocokRsvp(r: Pick<Rsvp, 'nama' | 'telepon'>, kata: string): boolean {
+  const dicari = tanpaAksen(kata.trim());
+  if (!dicari) return true;
+  if (tanpaAksen(r.nama).includes(dicari)) return true;
+  const angka = kata.replace(/\D/g, '');
+  if (angka.length < 3 || !r.telepon) return false;
+  return r.telepon.includes(angka.startsWith('0') ? `62${angka.slice(1)}` : angka);
+}
+
+/** RSVP yang tampil: sesuai pilihan kehadiran dan kata pencarian, urutan tetap. */
+export function saringRsvp<T extends Pick<Rsvp, 'nama' | 'telepon' | 'kehadiran'>>(
+  daftar: T[],
+  kehadiran: Kehadiran | 'semua',
+  kata: string,
+): T[] {
+  return daftar.filter((r) => (kehadiran === 'semua' || r.kehadiran === kehadiran) && cocokRsvp(r, kata));
 }
 
 // Nama kelas ditulis utuh (bukan disusun), supaya tidak hilang bila build kelak memangkas CSS.

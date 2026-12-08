@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ModalsContainer } from 'vue-final-modal';
 import { useRoute } from 'vue-router';
+import TumpukanPemberitahuan from './komponen/TumpukanPemberitahuan.vue';
 import TataLetak from './komponen/TataLetak.vue';
 
 const route = useRoute();
@@ -13,4 +14,5 @@ const route = useRoute();
     <RouterView />
   </TataLetak>
   <ModalsContainer />
+  <TumpukanPemberitahuan />
 </template>
