@@ -221,7 +221,11 @@ describe('kelola acara, RSVP, dan ucapan', () => {
 
     const ganda = await minta('POST', '/acara', cookie, { slug: 'laras-bima', nama: 'Lagi', tanggal: '2099-12-12', zona: 'Asia/Jakarta' });
     expect(ganda.statusCode).toBe(400);
-    expect(ganda.json()).toEqual({ galat: 'tidak_valid', pesan: 'Slug "laras-bima" sudah dipakai.' });
+    expect(ganda.json()).toEqual({
+      galat: 'tidak_valid',
+      pesan: 'Kode acara "laras-bima" sudah dipakai acara lain.',
+      kolom: 'slug',
+    });
 
     const batasKosong = await minta('POST', '/acara', cookie, {
       slug: 'tanpa-batas',

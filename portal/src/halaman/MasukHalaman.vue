@@ -99,7 +99,7 @@ async function masuk() {
         </div>
       </div>
       <p class="text-center text-secondary small mt-3">
-        Lupa kata sandi? Minta pemilik server menjalankan <code>admin:sandi</code>.
+        Lupa kata sandi? Hubungi pemilik server untuk mengaturnya ulang.
       </p>
     </div>
   </div>

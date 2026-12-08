@@ -18,6 +18,7 @@ import {
   hapusAcara,
   hapusRsvp,
   ringkasanAcara,
+  SlugDipakai,
 } from '../admin.js';
 import { akhiriSesi, cariSesi, gantiSandi, masuk, SESI_MAKS_HARI, type Admin } from '../akun-admin.js';
 import { kirimGalat } from '../galat.js';
@@ -153,6 +154,10 @@ export async function ruteAdmin(app: FastifyInstance, { pool, asalDiizinkan, coo
 
   app.setErrorHandler((err: FastifyError, _req, reply) => {
     if (err instanceof AcaraTidakAda) return kirimGalat(reply, 404, 'acara_tidak_ditemukan', 'Acara tidak ditemukan.');
+    // Portal menyebut slug "kode acara".
+    if (err instanceof SlugDipakai) {
+      return kirimGalat(reply, 400, 'tidak_valid', `Kode acara "${err.slug}" sudah dipakai acara lain.`, 'slug');
+    }
     if (err instanceof GalatAdmin) return kirimGalat(reply, 400, 'tidak_valid', kalimat(err.message));
     throw err;
   });

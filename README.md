@@ -16,8 +16,9 @@ tamu ke API ini lewat `/acara.js` di situs. Demo tema di katalog tidak memanggil
 | POST | `/api/acara/:slug/ucapan` | `{ nama ≤ 80, pesan ≤ 500 }`; 409 bila ucapan sama dalam 10 menit, 429 bila batas per acara per jam tercapai |
 | PUT | `/api/acara/:slug/rsvp` | `{ perangkat_id (uuid), nama, kehadiran: hadir/tidak/ragu, jumlah 1–10?, telepon?, pesan? }`; satu jawaban per perangkat per acara; 403 setelah batas RSVP; 429 bila perangkat baru melewati batas per acara per jam |
 
-Galat selalu berbentuk `{ "galat": "<kode>", "pesan": "<teks untuk tamu>" }`. Permintaan tulis dari
-browser hanya diterima dari origin di `ASAL_DIIZINKAN` dan harus JSON. Pembatasan laju ada di nginx.
+Galat selalu berbentuk `{ "galat": "<kode>", "pesan": "<teks untuk tamu>" }`, ditambah `"kolom"` bila
+galatnya milik satu kolom isian (mis. isian tidak valid). Permintaan tulis dari browser hanya
+diterima dari origin di `ASAL_DIIZINKAN` dan harus JSON. Pembatasan laju ada di nginx.
 Belum ada endpoint untuk mempelai (portal customer menyusul).
 
 ### Portal admin
@@ -31,7 +32,7 @@ atau lewat perintah CLI. Akun dibuat dengan `admin:buat` ([`docs/operasi.md`](do
 | POST | `/api/admin/keluar` | akhiri sesi |
 | GET | `/api/admin/saya` | akun yang sedang masuk |
 | PUT | `/api/admin/sandi` | `{ sandi_lama, sandi_baru }`; sesi di perangkat lain diakhiri |
-| GET, POST | `/api/admin/acara` | semua acara dengan rekap; buat acara `{ slug, nama, tanggal, batas_rsvp?, zona }` → acara + tag |
+| GET, POST | `/api/admin/acara` | semua acara dengan rekap; buat acara `{ slug, nama, tanggal, batas_rsvp?, zona }` → acara + tag; 400 dengan `kolom: "slug"` bila slug sudah dipakai |
 | GET, DELETE | `/api/admin/acara/:slug` | satu acara; hapus beserta RSVP dan ucapannya (`{ konfirmasi: "<slug>" }`) |
 | GET | `/api/admin/acara/:slug/rsvp`, `…/rsvp.csv?zona=` | semua RSVP termasuk nomor WhatsApp; CSV yang sama dengan `rsvp:ekspor` |
 | DELETE | `/api/admin/rsvp/:id` | hapus satu RSVP |

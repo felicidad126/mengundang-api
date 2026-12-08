@@ -9,6 +9,12 @@ const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
 export class GalatAdmin extends Error {}
 /** Slug acara tidak ada (API menjawab 404). */
 export class AcaraTidakAda extends GalatAdmin {}
+/** Slug sudah dipakai acara lain (API menandai kolom slug supaya portal menampilkannya di sana). */
+export class SlugDipakai extends GalatAdmin {
+  constructor(readonly slug: string) {
+    super(`slug "${slug}" sudah dipakai`);
+  }
+}
 
 /** Zona waktu harus dikenal PostgreSQL (nama IANA, mis. Asia/Jakarta). */
 export async function pastikanZona(pool: pg.Pool, zona: string): Promise<void> {
@@ -60,7 +66,7 @@ export async function buatAcara(pool: pg.Pool, a: AcaraBaru) {
     return rows[0]!;
   } catch (e) {
     const err = e as { code?: string; message: string };
-    if (err.code === '23505') throw new GalatAdmin(`slug "${a.slug}" sudah dipakai`);
+    if (err.code === '23505') throw new SlugDipakai(a.slug);
     if (err.code === '22007' || err.code === '22008') throw new GalatAdmin('tanggal tidak valid');
     throw e;
   }

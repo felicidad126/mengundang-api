@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { IconArrowLeft } from '@tabler/icons-vue';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { jadikanSlug, POLA_SLUG } from '../format';
-import { pesanGalat } from '../layanan/api';
+import { jadikanSlug, POLA_SLUG, saranSlug } from '../format';
+import { GalatApi, pesanGalat } from '../layanan/api';
 import { layananAdmin } from '../layanan/admin';
 
 const router = useRouter();
@@ -24,15 +24,26 @@ watch(
   },
 );
 
+// Kode acara ganda baru diketahui server; galatnya tampil di kolom kode, dengan saran pengganti.
+const galatSlugServer = ref('');
+const saran = ref('');
+watch(
+  () => isian.slug,
+  () => {
+    galatSlugServer.value = '';
+    saran.value = '';
+  },
+);
+
 // Galat per kolom tampil setelah kolom ditinggalkan atau setelah mencoba menyimpan.
 const disentuh = reactive({ nama: false, slug: false, tanggal: false, batas_rsvp: false });
 const galatKolom = computed(() => ({
   nama: !isian.nama.trim() ? 'Isi nama acara.' : '',
   slug: !isian.slug
-    ? 'Isi alamat acara.'
+    ? 'Isi kode acara.'
     : !POLA_SLUG.test(isian.slug)
       ? 'Hanya huruf kecil, angka, dan tanda minus, tidak diawali atau diakhiri tanda minus.'
-      : '',
+      : galatSlugServer.value,
   tanggal: !isian.tanggal ? 'Pilih tanggal acara.' : '',
   batas_rsvp:
     isian.batas_rsvp && isian.tanggal && isian.batas_rsvp > isian.tanggal
@@ -53,17 +64,39 @@ async function simpan() {
     const { acara } = await layananAdmin.buatAcara({ ...isian, nama: isian.nama.trim() });
     await router.push({ name: 'acara', params: { slug: acara.slug }, query: { baru: '1' } });
   } catch (e) {
-    galat.value = pesanGalat(e);
+    if (e instanceof GalatApi && e.kolom === 'slug') await tandaiSlug(e.message);
+    else galat.value = pesanGalat(e);
   } finally {
     sedang.value = false;
   }
+}
+
+async function tandaiSlug(pesan: string) {
+  const slug = isian.slug;
+  let terpakai = new Set([slug]);
+  try {
+    terpakai = new Set([slug, ...(await layananAdmin.daftarAcara()).acara.map((a) => a.slug)]);
+  } catch {
+    // Tanpa daftar acara, saran tetap diberikan; bila ternyata terpakai juga, server menolaknya lagi.
+  }
+  if (isian.slug !== slug) return;
+  galatSlugServer.value = pesan;
+  saran.value = saranSlug(slug, terpakai);
+  await nextTick();
+  document.getElementById('slug')?.focus();
+}
+
+function pakaiSaran() {
+  isian.slug = saran.value;
+  slugDiubah.value = true;
+  document.getElementById('slug')?.focus();
 }
 </script>
 
 <template>
   <div class="page-header d-print-none">
     <div class="container-xl">
-      <RouterLink :to="{ name: 'daftar-acara' }" class="d-inline-flex align-items-center mb-2 small link-secondary">
+      <RouterLink :to="{ name: 'daftar-acara' }" class="d-inline-flex align-items-center mb-2 small link-secondary tautan-kembali">
         <IconArrowLeft :size="16" class="me-1" />Semua acara
       </RouterLink>
       <h1 class="page-title">Buat acara</h1>
@@ -92,7 +125,7 @@ async function simpan() {
           </div>
 
           <div class="mb-3">
-            <label for="slug" class="form-label required">Alamat acara (slug)</label>
+            <label for="slug" class="form-label required">Kode acara</label>
             <input
               id="slug"
               v-model="isian.slug"
@@ -108,8 +141,11 @@ async function simpan() {
               @blur="disentuh.slug = true"
             />
             <div id="slug-galat" class="invalid-feedback">{{ tampilkan('slug') }}</div>
+            <button v-if="saran" type="button" class="btn btn-sm mt-2" @click="pakaiSaran">
+              Pakai <span class="font-monospace ms-1">{{ saran }}</span>
+            </button>
             <div id="slug-bantuan" class="form-text">
-              Dipakai di tag undangan dan tidak bisa diubah setelah acara dibuat.
+              Dipakai di tag undangan, mis. laras-bima, dan tidak bisa diubah setelah acara dibuat.
             </div>
           </div>
 

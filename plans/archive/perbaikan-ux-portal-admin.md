@@ -1,6 +1,8 @@
 # Perbaikan UI/UX portal admin
 
-Status: **disetujui 8 Desember 2026. Fase 1 di-merge (felicidad126/mengundang-api#5); Fase 2 di PR.**
+Status: **selesai 8 Desember 2026, diarsipkan.** Fase 1 di-merge (felicidad126/mengundang-api#5),
+Fase 2 di-merge (felicidad126/mengundang-api#6), Fase 3 di felicidad126/mengundang-api#7. Catatan
+pelaksanaan ada di akhir.
 Sumber: review UI/UX portal admin 8 Desember 2026, 16 temuan (halaman review di claude.ai,
 https://claude.ai/artifact/WWWP9tEN44euwHrc6s2XZi). Nomor temuan di bawah mengikuti review itu.
 Repo: `felicidad126/mengundang-api`, branch `claude/wizardly-franklin-np42zg`.
@@ -173,8 +175,9 @@ Berkas: `src/admin.ts`, `src/galat.ts`, `src/rute/admin.ts`, `test/portal-admin.
 
 ## Belum ditentukan
 
-- Fase 3, langkah 3.2: opsi fokus awal `vue-final-modal` 5 (lewat `focus-trap`) diperiksa saat
-  dikerjakan; bila tidak tersedia, fokus diatur di `onMounted` modal.
+Tidak ada lagi. Butir terakhir (fokus awal modal di Fase 3) terjawab: prop `focus-trap` milik
+`vue-final-modal` 5 meneruskan opsi `initialFocus` ke focus-trap, jadi `KotakModal.vue` tidak perlu
+diubah.
 
 ## Selalu / Tidak pernah
 
@@ -189,14 +192,16 @@ Berkas: `src/admin.ts`, `src/galat.ts`, `src/rute/admin.ts`, `test/portal-admin.
 - Setelah PR Fase 1 di-merge dan image terbit: rilis seperti biasa (backup → `migrate` → `api`),
   karena Fase 1 memasang migrasi `0003_zona_acara`. Batal rilis: `migrate down --konfirmasi
   0003_zona_acara` dengan image baru, lalu kembalikan digest.
+- Fase 2 dan 3 tanpa migrasi: cukup rilis ulang `api`. Bila ketiganya dirilis sekaligus, jalankan
+  `migrate` lebih dulu seperti di atas.
 
 ## Progres
 
 | Fase | Status |
 | --- | --- |
 | Fase 1 — batas RSVP, cincin fokus, kolom sandi | di-merge (felicidad126/mengundang-api#5); rilis migrasi 0003 menunggu pemilik |
-| Fase 2 — detail dan daftar acara | selesai di cabang, PR dibuka |
-| Fase 3 — form, keyboard, bahasa | belum mulai |
+| Fase 2 — detail dan daftar acara | di-merge (felicidad126/mengundang-api#6) |
+| Fase 3 — form, keyboard, bahasa | PR felicidad126/mengundang-api#7 |
 
 Catatan Fase 1:
 - Baris batas RSVP pindah dari kartu "Pasang di undangan" ke kepala halaman detail. Acara tanpa
@@ -215,3 +220,52 @@ Catatan Fase 2:
   penuh (4,82:1 terang, 3,14:1 gelap, sebelumnya sekitar 2,1:1).
 - Bukti: `pnpm lint`, `pnpm build`, `pnpm test` (105 uji) lulus; skrip pemeriksa Fase 1 dan Fase 2
   lulus di 375/768/1440 px, tema terang dan gelap.
+
+Catatan Fase 3:
+- `KotakModal.vue` tidak diubah: fokus awal modal hapus acara cukup diatur lewat prop `focus-trap`
+  dari `KonfirmasiModal.vue`.
+- Saran kode acara memakai daftar acara (`GET /api/admin/acara`) untuk melewati kode yang sudah
+  terpakai. Permintaan itu hanya dikirim setelah server menolak kode ganda. Bila gagal, saran tetap
+  diberikan dan server yang menolaknya bila ternyata terpakai juga.
+- Batas tinggi 40 px untuk `.btn-sm`, `.form-select-sm`, `.form-control-sm` berlaku di seluruh
+  portal di bawah 576 px, bukan per tombol.
+- README kini mencatat bahwa galat bisa membawa `kolom`: galat validasi skema sudah membawanya
+  sebelum fase ini, tetapi belum tertulis.
+- Bukti: `pnpm lint`, `pnpm build`, `pnpm test` (111 uji) lulus; skrip pemeriksa Fase 3 lulus
+  (kode ganda, tab, menu akun, modal, target sentuh 375 px, terang dan gelap); skrip Fase 1, Fase 2,
+  dan kontras cincin fokus dijalankan ulang dan tetap lulus.
+
+## Catatan pelaksanaan
+
+Yang terkirim: ke-16 temuan review tertutup dalam tiga PR (felicidad126/mengundang-api#5, #6, #7).
+
+| Temuan | Fase | Hasil |
+| --- | --- | --- |
+| 1 Batas RSVP salah zona | 1 | Kolom `acara.zona` (migrasi 0003); "11 Des 2026, 24.00 WITA" di perangkat berzona apa pun |
+| 2 Cincin fokus lemah | 1, 2 | 5,93:1 terang, 4,64:1 gelap; kolom bergalat 4,82:1 dan 3,14:1 |
+| 3 Tabel RSVP terpotong di HP | 2 | Daftar bertumpuk di bawah 768 px |
+| 4 Tanpa pencarian, urutan acara | 2 | Kotak cari RSVP; acara dikelompokkan Hari ini, Akan datang, Sudah lewat |
+| 5 Satuan angka | 2 | "14 orang", "2 jawaban" |
+| 6 Kartu "Pasang di undangan" | 2 | Satu baris "Tag undangan · Salin tag" bila acara sudah berisi |
+| 7 Teks kecil | 2 | Pesan tamu, galat, dan bantuan 14 px; angka di saringan 12 px |
+| 10 Hapus tanpa umpan balik | 2 | Toast dan fokus ke baris berikutnya |
+| 11 Ikon hapus merah | 2 | Abu-abu saat diam, merah saat disorot atau difokus |
+| 13 Penanda berulang | 2 | Pil status per baris dihapus (K11) |
+| 14 Alat tak berguna saat RSVP 0 | 2 | Cari, saring, dan Unduh CSV disembunyikan |
+| 8 Galat slug ganda | 3 | Ditandai di kolomnya dengan saran kode |
+| 9 Kolom sandi | 1 | Kolom email dan sandi sama tinggi (40 px) |
+| 12 Pola keyboard | 3 | Tab berpanah + `#ucapan`, menu tombol + daftar, fokus awal modal |
+| 15 Istilah | 3 | "Kode acara", petunjuk lupa sandi tanpa perintah CLI |
+| 16 Target sentuh | 2, 3 | WhatsApp dan hapus 44 px, kontrol kecil 40 px, "Semua acara" 44 px |
+
+Penyimpangan dari rencana:
+- Keputusan K9–K11 lahir saat Fase 2 dari pengukuran, bukan dari pertanyaan ke pemilik (lihat tabel
+  keputusan).
+- Fase 1: baris batas RSVP pindah ke kepala halaman detail; Fase 2: nama komponen toast
+  `TumpukanPemberitahuan.vue`; Fase 3: `KotakModal.vue` tidak disentuh. Rinciannya di catatan
+  per fase di atas.
+- Tidak ada pertanyaan ke pemilik di tengah pelaksanaan.
+
+Bukti verifikasi: setiap fase lulus `pnpm lint`, `pnpm build`, `pnpm test` (91, 105, lalu 111 uji)
+dan CI ("Lint, build, uji" serta "Image + uji asap compose produksi"); skrip Playwright pada hasil
+build di 375/768/1440 px, tema terang dan gelap, dijalankan ulang di setiap fase.

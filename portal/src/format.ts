@@ -183,3 +183,18 @@ export function jadikanSlug(teks: string): string {
 }
 
 export const POLA_SLUG = /^[a-z0-9]([a-z0-9-]{0,48}[a-z0-9])?$/;
+
+/**
+ * Kode acara pengganti yang belum dipakai: laras-bima → laras-bima-2, laras-bima-2 → laras-bima-3.
+ * Hanya angka 1–2 digit di ujung yang dianggap nomor urut, jadi laras-bima-2026 → laras-bima-2026-2.
+ * Hasilnya tetap paling banyak 50 karakter.
+ */
+export function saranSlug(slug: string, terpakai: ReadonlySet<string>): string {
+  const urut = /^(.+)-(\d{1,2})$/.exec(slug);
+  const dasar = urut?.[1] ?? slug;
+  for (let n = urut ? Number(urut[2]) + 1 : 2; ; n++) {
+    const akhiran = `-${n}`;
+    const calon = `${dasar.slice(0, 50 - akhiran.length).replace(/-+$/, '')}${akhiran}`;
+    if (calon !== slug && !terpakai.has(calon)) return calon;
+  }
+}
