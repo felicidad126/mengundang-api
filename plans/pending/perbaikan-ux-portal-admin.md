@@ -1,6 +1,6 @@
 # Perbaikan UI/UX portal admin
 
-Status: **usulan, menunggu persetujuan** (8 Desember 2026).
+Status: **keputusan K1–K8 dijawab 8 Desember 2026; menunggu persetujuan rencana**.
 Sumber: review UI/UX portal admin 8 Desember 2026, 16 temuan (halaman review di claude.ai,
 https://claude.ai/artifact/WWWP9tEN44euwHrc6s2XZi). Nomor temuan di bawah mengikuti review itu.
 Repo: `felicidad126/mengundang-api`, branch `claude/wizardly-franklin-np42zg`.
@@ -159,11 +159,11 @@ Berkas: `src/admin.ts`, `src/galat.ts`, `src/rute/admin.ts`, `test/portal-admin.
 
 | # | Keputusan | Pilihan | Alasan |
 | --- | --- | --- | --- |
-| K1 | Cakupan | _menunggu jawaban_ | |
-| K2 | Zona acara disimpan di database | _menunggu jawaban_ | |
+| K1 | Cakupan | Semua 16 temuan, 3 fase berurutan | Dua temuan "harus" dan migrasinya dirilis lebih dulu; sisanya menyusul tanpa menahan Fase 1 |
+| K2 | Zona acara disimpan di database | Kolom `acara.zona`, migrasi `0003_zona_acara` dengan jalur turun; acara lama diisi dari jam UTC batasnya | Menebak zona dari jam rapuh bila batas kelak bisa diatur per jam; zona tersimpan juga jadi bawaan zona CSV |
 | K3 | Format batas RSVP | "11 Des 2026, 24.00 WITA" (detail: dengan hari) | Sama dengan bantuan form ("pukul 24.00") dan dengan yang diisi admin |
-| K4 | Label slug dan petunjuk lupa sandi | _menunggu jawaban_ | |
-| K5 | Cara pengiriman | _menunggu jawaban_ | |
+| K4 | Label slug dan petunjuk lupa sandi | "Kode acara" (galat ikut: "Isi kode acara."); "Lupa kata sandi? Hubungi pemilik server untuk mengaturnya ulang." | "Alamat" menyiratkan URL; staf tidak perlu nama perintah CLI |
+| K5 | Cara pengiriman | Satu PR per fase dari `claude/wizardly-franklin-np42zg`; fase berikutnya dimulai dari `main` terbaru setelah PR sebelumnya di-merge | PR kecil lebih mudah ditinjau, Fase 1 bisa dirilis sendiri |
 | K6 | Urutan acara diatur di portal, bukan di API | Portal | CLI `acara:daftar` dan uji API tidak berubah |
 | K7 | Menu akun memakai pola tombol + daftar, bukan menu ARIA penuh | Tombol + daftar | Dua item saja; lebih sederhana daripada menambah navigasi panah |
 | K8 | Tanpa dependensi baru | Tidak ada | Playwright dipakai dari luar repo hanya untuk memeriksa |
