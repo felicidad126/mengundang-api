@@ -1,5 +1,6 @@
 // Format tanggal, waktu, dan label untuk tampilan. Semua dalam bahasa Indonesia.
-import type { Kehadiran } from './tipe';
+// Berakhiran .js karena berkas ini juga diimpor uji Node (test/portal-format.test.ts).
+import type { Kehadiran } from './tipe.js';
 
 const tanggalPanjang = new Intl.DateTimeFormat('id-ID', {
   weekday: 'long',
@@ -27,6 +28,61 @@ export const formatTanggalPanjang = (yyyyMmDd: string) => tanggalPanjang.format(
 export const formatTanggal = (yyyyMmDd: string) => tanggalPendek.format(dariTanggal(yyyyMmDd));
 /** ISO 8601 → "6 Des 2026, 07.02 WIB" (zona waktu perangkat) */
 export const formatWaktu = (iso: string | null) => (iso ? waktu.format(new Date(iso)) : '–');
+
+// Singkatan resmi zona Indonesia; zona lain memakai singkatan dari Intl (mis. "GMT+8").
+const SINGKATAN_ZONA: Record<string, string> = {
+  'Asia/Jakarta': 'WIB',
+  'Asia/Pontianak': 'WIB',
+  'Asia/Makassar': 'WITA',
+  'Asia/Jayapura': 'WIT',
+};
+const formatPerZona = new Map<string, Intl.DateTimeFormat>();
+function formatDi(zona: string, jenis: 'jam' | 'pendek' | 'panjang' | 'singkatan'): Intl.DateTimeFormat {
+  const kunci = `${jenis}|${zona}`;
+  let f = formatPerZona.get(kunci);
+  if (!f) {
+    const tanggal = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+    const opsi: Record<typeof jenis, Intl.DateTimeFormatOptions> = {
+      jam: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
+      pendek: tanggal,
+      panjang: { weekday: 'long', ...tanggal },
+      singkatan: { timeZoneName: 'short' },
+    };
+    f = new Intl.DateTimeFormat('id-ID', { ...opsi[jenis], timeZone: zona });
+    formatPerZona.set(kunci, f);
+  }
+  return f;
+}
+
+/**
+ * Batas RSVP menurut zona acara, bukan zona perangkat admin:
+ * ("2026-12-11T16:00:00Z", "Asia/Makassar") → "11 Des 2026, 24.00 WITA";
+ * versi panjang → "Jumat, 11 Des 2026, 24.00 WITA".
+ * Batas tepat tengah malam ditulis 24.00 di hari sebelumnya, sama seperti saat acara dibuat.
+ */
+export function formatBatasRsvp(iso: string | null, zona: string, panjang = false): string {
+  if (!iso) return '–';
+  const t = new Date(iso);
+  let bagian: Intl.DateTimeFormatPart[];
+  try {
+    bagian = formatDi(zona, 'jam').formatToParts(t);
+  } catch {
+    // Zona yang tidak dikenal browser ini: tampilkan menurut zona perangkat saja.
+    return formatWaktu(iso);
+  }
+  const nilai = (jenis: Intl.DateTimeFormatPartTypes) => bagian.find((b) => b.type === jenis)?.value ?? '00';
+  const tengahMalam = nilai('hour') === '00' && nilai('minute') === '00';
+  const hari = tengahMalam ? new Date(t.getTime() - 1) : t;
+  const tanggal = formatDi(zona, panjang ? 'panjang' : 'pendek').format(hari);
+  const jam = tengahMalam ? '24.00' : `${nilai('hour')}.${nilai('minute')}`;
+  const singkatan =
+    SINGKATAN_ZONA[zona] ??
+    formatDi(zona, 'singkatan')
+      .formatToParts(t)
+      .find((b) => b.type === 'timeZoneName')?.value ??
+    zona;
+  return `${tanggal}, ${jam} ${singkatan}`;
+}
 
 /** Tanggal hari ini menurut perangkat, YYYY-MM-DD. */
 export function hariIni(): string {

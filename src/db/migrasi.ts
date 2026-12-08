@@ -134,4 +134,27 @@ export const MIGRASI: readonly Migrasi[] = [
       SELECT count(*) AS n FROM admin
     `,
   },
+  {
+    versi: '0003_zona_acara',
+    naik: /* sql */ `
+      -- Zona waktu acara (nama IANA, mis. Asia/Makassar). Batas RSVP disimpan sebagai saat
+      -- (timestamptz); zonanya dibutuhkan untuk menampilkan batas itu seperti yang diisi admin
+      -- ("11 Des 2026, 24.00 WITA"). Bawaan WIB supaya API versi sebelumnya, yang masih jalan
+      -- selama rilis, tetap bisa membuat acara.
+      ALTER TABLE acara ADD COLUMN zona text NOT NULL DEFAULT 'Asia/Jakarta'
+        CHECK (char_length(zona) BETWEEN 1 AND 64);
+
+      -- Acara lama: batasnya selalu pukul 00.00 hari berikutnya di zona acara, jadi zonanya
+      -- terbaca dari jam UTC batas itu. Batas kosong atau jam lain dianggap WIB.
+      UPDATE acara SET zona = CASE (batas_rsvp AT TIME ZONE 'UTC')::time
+        WHEN '16:00' THEN 'Asia/Makassar'
+        WHEN '15:00' THEN 'Asia/Jayapura'
+        ELSE 'Asia/Jakarta'
+      END;
+    `,
+    turun: /* sql */ `
+      -- Tidak ada data yang hilang: zona acara bisa dibaca ulang dari jam batas RSVP-nya.
+      ALTER TABLE acara DROP COLUMN zona;
+    `,
+  },
 ];

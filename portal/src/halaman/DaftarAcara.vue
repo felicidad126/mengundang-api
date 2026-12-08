@@ -2,7 +2,7 @@
 import { IconCalendarPlus, IconPlus } from '@tabler/icons-vue';
 import { onMounted, ref } from 'vue';
 import KotakGalat from '../komponen/KotakGalat.vue';
-import { formatTanggal, formatWaktu, LENCANA_STATUS, statusAcara } from '../format';
+import { formatBatasRsvp, formatTanggal, LENCANA_STATUS, statusAcara } from '../format';
 import { pesanGalat } from '../layanan/api';
 import { layananAdmin } from '../layanan/admin';
 import type { Acara } from '../tipe';
@@ -74,7 +74,7 @@ onMounted(muat);
               <tr>
                 <th>Acara</th>
                 <th>Tanggal</th>
-                <th class="d-none d-lg-table-cell">RSVP ditutup</th>
+                <th class="d-none d-lg-table-cell">Batas RSVP</th>
                 <th class="text-end">Hadir</th>
                 <th class="text-end d-none d-md-table-cell">Tidak</th>
                 <th class="text-end d-none d-md-table-cell">Ragu</th>
@@ -95,7 +95,7 @@ onMounted(muat);
                     </span>
                   </div>
                 </td>
-                <td class="d-none d-lg-table-cell text-secondary tanpa-lipat">{{ formatWaktu(a.batas_rsvp) }}</td>
+                <td class="d-none d-lg-table-cell text-secondary tanpa-lipat">{{ formatBatasRsvp(a.batas_rsvp, a.zona) }}</td>
                 <td class="text-end">
                   <span class="fw-medium">{{ a.hadir_orang }}</span>
                   <span class="text-secondary small"> orang</span>

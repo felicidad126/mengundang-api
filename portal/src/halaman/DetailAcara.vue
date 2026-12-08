@@ -7,7 +7,7 @@ import KotakGalat from '../komponen/KotakGalat.vue';
 import TabelRsvp from '../komponen/TabelRsvp.vue';
 import TombolSalin from '../komponen/TombolSalin.vue';
 import { tanyaKonfirmasi } from '../komponen/konfirmasi';
-import { formatTanggalPanjang, formatWaktu, LENCANA_STATUS, statusAcara } from '../format';
+import { formatBatasRsvp, formatTanggalPanjang, LENCANA_STATUS, statusAcara } from '../format';
 import { GalatApi, pesanGalat } from '../layanan/api';
 import { layananAdmin, tagAcara } from '../layanan/admin';
 import type { Acara } from '../tipe';
@@ -85,6 +85,9 @@ async function hapusAcara() {
           <span class="badge" :class="LENCANA_STATUS[statusAcara(acara.tanggal_acara)].kelas">
             {{ LENCANA_STATUS[statusAcara(acara.tanggal_acara)].label }}
           </span>
+        </div>
+        <div v-if="acara.batas_rsvp" class="text-secondary mt-1">
+          {{ rsvpDitutup ? 'RSVP ditutup' : 'RSVP dibuka sampai' }} {{ formatBatasRsvp(acara.batas_rsvp, acara.zona, true) }}
         </div>
       </template>
       <div v-else-if="memuat" class="placeholder-glow" aria-busy="true" aria-label="Memuat acara">
@@ -169,9 +172,6 @@ async function hapusAcara() {
                   <code class="kode-tag flex-fill">{{ tag }}</code>
                   <TombolSalin :teks="tag" label="Salin tag" />
                 </div>
-                <p class="mb-0 mt-3 small" :class="rsvpDitutup ? 'text-danger' : 'text-secondary'">
-                  {{ rsvpDitutup ? 'RSVP sudah ditutup' : 'RSVP ditutup' }} {{ formatWaktu(acara.batas_rsvp) }}.
-                </p>
               </div>
             </div>
           </div>
@@ -211,7 +211,7 @@ async function hapusAcara() {
                 </ul>
               </div>
               <div v-if="tab === 'rsvp'" id="panel-rsvp" role="tabpanel" aria-labelledby="tab-rsvp">
-                <TabelRsvp :slug="acara.slug" @berubah="muat" />
+                <TabelRsvp :slug="acara.slug" :zona="acara.zona" @berubah="muat" />
               </div>
               <div v-else id="panel-ucapan" role="tabpanel" aria-labelledby="tab-ucapan">
                 <DaftarUcapan :slug="acara.slug" />

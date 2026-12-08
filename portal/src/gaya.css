@@ -57,3 +57,28 @@
 .kolom-pesan {
   min-width: 14rem;
 }
+
+/*
+ * Cincin fokus keyboard. Bawaan Tabler mencampur warna utama dengan latar, sehingga hanya sekitar
+ * 2:1 terhadap latar; di sini warna utama penuh (minimal 3:1 di tema terang dan gelap).
+ */
+:root {
+  --fokus: #7c3fd6;
+}
+[data-bs-theme='dark'] {
+  --fokus: #b26bff;
+}
+.btn,
+.nav-link,
+.form-select,
+.dropdown-item,
+.btn-close {
+  --tblr-focus-ring-color: var(--fokus);
+}
+
+/* Tombol mata di kolom kata sandi: jangan memaksakan tinggi tombol 40 px ke dalam kolom. */
+.input-group-text > .btn-link {
+  min-height: 0;
+  height: auto;
+  line-height: 1;
+}

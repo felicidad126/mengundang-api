@@ -12,6 +12,8 @@ export interface Acara {
   tanggal_acara: string;
   /** ISO 8601; RSVP ditutup setelah waktu ini. */
   batas_rsvp: string | null;
+  /** Zona waktu acara (nama IANA, mis. Asia/Makassar); batas RSVP ditampilkan menurut zona ini. */
+  zona: string;
   rsvp: number;
   /** Jumlah orang yang hadir (jumlah tamu per RSVP, dijumlahkan). */
   hadir_orang: number;
