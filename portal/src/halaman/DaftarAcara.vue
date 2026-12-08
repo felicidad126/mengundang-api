@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { IconCalendarPlus, IconPlus } from '@tabler/icons-vue';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import KotakGalat from '../komponen/KotakGalat.vue';
-import { formatBatasRsvp, formatTanggal, LENCANA_STATUS, statusAcara } from '../format';
+import { formatBatasRsvp, formatTanggal, kelompokkanAcara, LENCANA_STATUS } from '../format';
 import { pesanGalat } from '../layanan/api';
 import { layananAdmin } from '../layanan/admin';
 import type { Acara } from '../tipe';
@@ -10,6 +10,8 @@ import type { Acara } from '../tipe';
 const daftar = ref<Acara[]>([]);
 const memuat = ref(true);
 const galat = ref('');
+const kelompok = computed(() => kelompokkanAcara(daftar.value));
+const kosong = computed(() => !memuat.value && !galat.value && daftar.value.length === 0);
 
 async function muat() {
   memuat.value = true;
@@ -31,10 +33,10 @@ onMounted(muat);
     <div class="container-xl">
       <div class="row g-2 align-items-center">
         <div class="col">
-          <div class="page-pretitle">Portal admin</div>
+          <div v-if="daftar.length > 0" class="page-pretitle">{{ daftar.length }} acara</div>
           <h1 class="page-title">Acara</h1>
         </div>
-        <div class="col-auto ms-auto">
+        <div v-if="!kosong" class="col-auto ms-auto">
           <RouterLink :to="{ name: 'acara-baru' }" class="btn btn-primary">
             <IconPlus :size="18" class="me-1" />Buat acara
           </RouterLink>
@@ -76,32 +78,32 @@ onMounted(muat);
                 <th>Tanggal</th>
                 <th class="d-none d-lg-table-cell">Batas RSVP</th>
                 <th class="text-end">Hadir</th>
-                <th class="text-end d-none d-md-table-cell">Tidak</th>
-                <th class="text-end d-none d-md-table-cell">Ragu</th>
+                <th class="text-end d-none d-md-table-cell">Tidak hadir</th>
+                <th class="text-end d-none d-md-table-cell">Masih ragu</th>
                 <th class="text-end d-none d-sm-table-cell">Ucapan</th>
               </tr>
             </thead>
-            <tbody>
-              <tr v-for="a in daftar" :key="a.slug">
+            <tbody v-for="k in kelompok" :key="k.status">
+              <tr class="baris-kelompok">
+                <th scope="rowgroup" colspan="7">{{ LENCANA_STATUS[k.status].label }}</th>
+              </tr>
+              <tr v-for="a in k.acara" :key="a.slug">
                 <td class="kolom-nama">
                   <RouterLink :to="{ name: 'acara', params: { slug: a.slug } }" class="fw-medium">{{ a.nama }}</RouterLink>
                   <div class="small text-secondary">{{ a.slug }}</div>
                 </td>
-                <td class="tanpa-lipat">
-                  {{ formatTanggal(a.tanggal_acara) }}
-                  <div>
-                    <span class="badge" :class="LENCANA_STATUS[statusAcara(a.tanggal_acara)].kelas">
-                      {{ LENCANA_STATUS[statusAcara(a.tanggal_acara)].label }}
-                    </span>
-                  </div>
-                </td>
-                <td class="d-none d-lg-table-cell text-secondary tanpa-lipat">{{ formatBatasRsvp(a.batas_rsvp, a.zona) }}</td>
-                <td class="text-end">
+                <td class="tanpa-lipat">{{ formatTanggal(a.tanggal_acara) }}</td>
+                <td class="d-none d-lg-table-cell text-secondary tanpa-lipat">{{ a.batas_rsvp ? formatBatasRsvp(a.batas_rsvp, a.zona) : 'Tanpa batas' }}</td>
+                <td class="text-end tanpa-lipat">
                   <span class="fw-medium">{{ a.hadir_orang }}</span>
                   <span class="text-secondary small"> orang</span>
                 </td>
-                <td class="text-end d-none d-md-table-cell">{{ a.tidak }}</td>
-                <td class="text-end d-none d-md-table-cell">{{ a.ragu }}</td>
+                <td class="text-end d-none d-md-table-cell tanpa-lipat">
+                  {{ a.tidak }}<span class="text-secondary small"> jawaban</span>
+                </td>
+                <td class="text-end d-none d-md-table-cell tanpa-lipat">
+                  {{ a.ragu }}<span class="text-secondary small"> jawaban</span>
+                </td>
                 <td class="text-end d-none d-sm-table-cell">{{ a.ucapan }}</td>
               </tr>
             </tbody>

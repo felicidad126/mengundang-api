@@ -70,10 +70,17 @@
 }
 .btn,
 .nav-link,
+.form-control,
 .form-select,
 .dropdown-item,
 .btn-close {
   --tblr-focus-ring-color: var(--fokus);
+}
+
+/* Kolom bergalat yang sedang difokus: cincin merah penuh, bukan campuran merah dan latar. */
+.form-control.is-invalid:focus,
+.form-select.is-invalid:focus {
+  outline-color: var(--tblr-danger);
 }
 
 /* Tombol mata di kolom kata sandi: jangan memaksakan tinggi tombol 40 px ke dalam kolom. */
@@ -81,4 +88,57 @@
   min-height: 0;
   height: auto;
   line-height: 1;
+}
+
+/* Galat dan bantuan form seukuran teks biasa (14 px): keduanya dibaca, bukan sekadar keterangan. */
+.invalid-feedback,
+.form-text {
+  font-size: 0.875rem;
+}
+
+/* Angka di tombol saring dan tab: minimal 12 px (bawaan Tabler sekitar 10 px). */
+.btn .badge,
+.nav-link .badge {
+  font-size: 0.75rem;
+}
+
+/* Kotak cari RSVP: selebar baris di HP, secukupnya di layar lebar. */
+.kotak-cari {
+  flex: 1 1 100%;
+}
+@media (min-width: 768px) {
+  .kotak-cari {
+    flex: 0 1 16rem;
+  }
+}
+
+/* Target sentuh minimal 44 px (tombol WhatsApp dan hapus di daftar RSVP versi HP). */
+.tombol-sentuh {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}
+
+/* Tombol hapus abu-abu saat diam supaya tidak menarik mata; merah saat disorot atau difokus
+   (Bootstrap memakai warna disorot juga untuk :focus-visible). */
+.tombol-hapus {
+  --tblr-btn-hover-color: var(--tblr-danger-fg);
+  --tblr-btn-hover-bg: var(--tblr-danger);
+  --tblr-btn-hover-border-color: var(--tblr-danger);
+  --tblr-btn-active-color: var(--tblr-danger-fg);
+  --tblr-btn-active-bg: var(--tblr-danger);
+}
+
+/* Pesan "kosong" yang menerima fokus setelah baris terakhir dihapus: tanpa cincin di teks biasa. */
+[tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Tag acara dalam satu baris (setelah tag terpakai): terpotong dengan elipsis bila tidak muat. */
+.kode-tag-singkat {
+  min-width: 0;
+}
+
+/* Judul kelompok di daftar acara (Hari ini, Akan datang, Sudah lewat). */
+.baris-kelompok th {
+  background: var(--tblr-bg-surface-secondary);
 }

@@ -1,6 +1,6 @@
 # Perbaikan UI/UX portal admin
 
-Status: **keputusan K1–K8 dijawab 8 Desember 2026; menunggu persetujuan rencana**.
+Status: **disetujui 8 Desember 2026. Fase 1 di-merge (felicidad126/mengundang-api#5); Fase 2 di PR.**
 Sumber: review UI/UX portal admin 8 Desember 2026, 16 temuan (halaman review di claude.ai,
 https://claude.ai/artifact/WWWP9tEN44euwHrc6s2XZi). Nomor temuan di bawah mengikuti review itu.
 Repo: `felicidad126/mengundang-api`, branch `claude/wizardly-franklin-np42zg`.
@@ -167,11 +167,12 @@ Berkas: `src/admin.ts`, `src/galat.ts`, `src/rute/admin.ts`, `test/portal-admin.
 | K6 | Urutan acara diatur di portal, bukan di API | Portal | CLI `acara:daftar` dan uji API tidak berubah |
 | K7 | Menu akun memakai pola tombol + daftar, bukan menu ARIA penuh | Tombol + daftar | Dua item saja; lebih sederhana daripada menambah navigasi panah |
 | K8 | Tanpa dependensi baru | Tidak ada | Playwright dipakai dari luar repo hanya untuk memeriksa |
+| K9 | RSVP di HP tidak dibagi per halaman | Satu daftar + kotak cari | Diukur di 375 px: 120 RSVP tampil 0,15 dtk, 500 RSVP 0,25 dtk; cari 20–50 ms. Halaman memang panjang (120 RSVP = 32 layar), tetapi mencari tamu tertentu kini lewat kotak cari, bukan menggulir |
+| K10 | Saringan kehadiran di bawah 768 px berupa select | Select "Hadir (5)" | Empat tombol dengan label lengkap ("Masih ragu", "Tidak hadir") tidak muat di 343 px |
+| K11 | Pil status per baris di daftar acara dihapus | Judul kelompok saja | Judul kelompok (Hari ini, Akan datang, Sudah lewat) sudah menyatakannya; pil di setiap baris jadi berulang |
 
 ## Belum ditentukan
 
-- Fase 2, langkah 2.2: apakah 120 RSVP perlu dibagi per halaman di HP. Diukur saat langkah itu
-  dikerjakan (waktu render dan panjang gulir); bila tidak perlu, tidak dibuat.
 - Fase 3, langkah 3.2: opsi fokus awal `vue-final-modal` 5 (lewat `focus-trap`) diperiksa saat
   dikerjakan; bila tidak tersedia, fokus diatur di `onMounted` modal.
 
@@ -193,8 +194,8 @@ Berkas: `src/admin.ts`, `src/galat.ts`, `src/rute/admin.ts`, `test/portal-admin.
 
 | Fase | Status |
 | --- | --- |
-| Fase 1 — batas RSVP, cincin fokus, kolom sandi | selesai di cabang, PR dibuka; menunggu merge dan rilis migrasi 0003 |
-| Fase 2 — detail dan daftar acara | belum mulai |
+| Fase 1 — batas RSVP, cincin fokus, kolom sandi | di-merge (felicidad126/mengundang-api#5); rilis migrasi 0003 menunggu pemilik |
+| Fase 2 — detail dan daftar acara | selesai di cabang, PR dibuka |
 | Fase 3 — form, keyboard, bahasa | belum mulai |
 
 Catatan Fase 1:
@@ -205,3 +206,12 @@ Catatan Fase 1:
 - Bukti: `pnpm lint`, `pnpm build`, `pnpm test` (91 uji) lulus; skrip pemeriksa: batas WITA tampil
   "11 Des 2026, 24.00 WITA" dari perangkat WIB maupun WIT, cincin fokus 5,93:1 (terang) dan 4,64:1
   (gelap), kolom email dan sandi 40 px, tanpa geser samping di 375/768/1440 px.
+
+Catatan Fase 2:
+- Komponen toast bernama `TumpukanPemberitahuan.vue` (bukan `Pemberitahuan.vue`): aturan lint Vue
+  meminta nama komponen dua kata.
+- Kotak cari RSVP memakai `.form-control`, yang belum ikut aturan cincin fokus Fase 1 (2,25:1).
+  Aturannya kini mencakup `.form-control`, dan kolom bergalat yang difokus memakai cincin merah
+  penuh (4,82:1 terang, 3,14:1 gelap, sebelumnya sekitar 2,1:1).
+- Bukti: `pnpm lint`, `pnpm build`, `pnpm test` (105 uji) lulus; skrip pemeriksa Fase 1 dan Fase 2
+  lulus di 375/768/1440 px, tema terang dan gelap.

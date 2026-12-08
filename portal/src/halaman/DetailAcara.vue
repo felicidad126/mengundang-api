@@ -10,6 +10,7 @@ import { tanyaKonfirmasi } from '../komponen/konfirmasi';
 import { formatBatasRsvp, formatTanggalPanjang, LENCANA_STATUS, statusAcara } from '../format';
 import { GalatApi, pesanGalat } from '../layanan/api';
 import { layananAdmin, tagAcara } from '../layanan/admin';
+import { beriTahu } from '../pemberitahuan';
 import type { Acara } from '../tipe';
 
 const props = defineProps<{ slug: string }>();
@@ -25,6 +26,9 @@ const baruDibuat = ref(route.query.baru === '1');
 
 const tag = computed(() => tagAcara(props.slug));
 const rsvpDitutup = computed(() => !!acara.value?.batas_rsvp && new Date(acara.value.batas_rsvp) < new Date());
+// Petunjuk pemasangan lengkap hanya perlu saat acara baru dibuat atau tag belum terpakai (belum ada
+// RSVP maupun ucapan); setelah itu cukup satu baris, supaya daftar RSVP naik ke layar pertama.
+const kartuTagLengkap = computed(() => baruDibuat.value || (acara.value?.rsvp === 0 && acara.value?.ucapan === 0));
 
 async function muat() {
   galat.value = '';
@@ -67,7 +71,9 @@ async function hapusAcara() {
       await layananAdmin.hapusAcara(a.slug, a.slug);
     },
   });
-  if (terhapus) await router.replace({ name: 'daftar-acara' });
+  if (!terhapus) return;
+  beriTahu(`Acara ${a.nama} dihapus.`);
+  await router.replace({ name: 'daftar-acara' });
 }
 </script>
 
@@ -86,8 +92,11 @@ async function hapusAcara() {
             {{ LENCANA_STATUS[statusAcara(acara.tanggal_acara)].label }}
           </span>
         </div>
-        <div v-if="acara.batas_rsvp" class="text-secondary mt-1">
-          {{ rsvpDitutup ? 'RSVP ditutup' : 'RSVP dibuka sampai' }} {{ formatBatasRsvp(acara.batas_rsvp, acara.zona, true) }}
+        <div class="text-secondary mt-1">
+          <template v-if="acara.batas_rsvp">
+            {{ rsvpDitutup ? 'RSVP ditutup' : 'RSVP dibuka sampai' }} {{ formatBatasRsvp(acara.batas_rsvp, acara.zona, true) }}
+          </template>
+          <template v-else>Tanpa batas RSVP</template>
         </div>
       </template>
       <div v-else-if="memuat" class="placeholder-glow" aria-busy="true" aria-label="Memuat acara">
@@ -121,17 +130,17 @@ async function hapusAcara() {
         </div>
 
         <div class="row row-cards">
-          <div class="col-6 col-lg-3">
+          <div class="col-6 col-lg">
             <div class="card card-sm h-100">
               <div class="card-body">
                 <div class="subheader">Tamu hadir</div>
                 <div class="h1 mb-0 d-flex align-items-baseline gap-1">
-                  {{ acara.hadir_orang }}<span class="fs-4 fw-normal text-secondary">orang</span>
+                  {{ acara.hadir_orang }} <span class="fs-4 fw-normal text-secondary">orang</span>
                 </div>
               </div>
             </div>
           </div>
-          <div class="col-6 col-lg-3">
+          <div class="col-6 col-lg">
             <div class="card card-sm h-100">
               <div class="card-body">
                 <div class="subheader">Jawaban RSVP</div>
@@ -139,17 +148,27 @@ async function hapusAcara() {
               </div>
             </div>
           </div>
-          <div class="col-6 col-lg-3">
+          <div class="col-6 col-lg">
             <div class="card card-sm h-100">
               <div class="card-body">
-                <div class="subheader">Tidak hadir · ragu</div>
+                <div class="subheader">Tidak hadir</div>
                 <div class="h1 mb-0 d-flex align-items-baseline gap-1">
-                  {{ acara.tidak }}<span class="fs-4 fw-normal text-secondary">· {{ acara.ragu }}</span>
+                  {{ acara.tidak }} <span class="fs-4 fw-normal text-secondary">jawaban</span>
                 </div>
               </div>
             </div>
           </div>
-          <div class="col-6 col-lg-3">
+          <div class="col-6 col-lg">
+            <div class="card card-sm h-100">
+              <div class="card-body">
+                <div class="subheader">Masih ragu</div>
+                <div class="h1 mb-0 d-flex align-items-baseline gap-1">
+                  {{ acara.ragu }} <span class="fs-4 fw-normal text-secondary">jawaban</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-lg">
             <div class="card card-sm h-100">
               <div class="card-body">
                 <div class="subheader">Ucapan</div>
@@ -158,7 +177,7 @@ async function hapusAcara() {
             </div>
           </div>
 
-          <div class="col-12">
+          <div v-if="kartuTagLengkap" class="col-12">
             <div class="card">
               <div class="card-header">
                 <h2 class="card-title">Pasang di undangan</h2>
@@ -172,6 +191,15 @@ async function hapusAcara() {
                   <code class="kode-tag flex-fill">{{ tag }}</code>
                   <TombolSalin :teks="tag" label="Salin tag" />
                 </div>
+              </div>
+            </div>
+          </div>
+          <div v-else class="col-12">
+            <div class="card">
+              <div class="card-body py-2 d-flex align-items-center gap-3">
+                <h2 class="card-title mb-0 tanpa-lipat">Tag undangan</h2>
+                <code class="kode-tag-singkat text-truncate flex-fill">{{ tag }}</code>
+                <TombolSalin :teks="tag" label="Salin tag" class="flex-shrink-0" />
               </div>
             </div>
           </div>

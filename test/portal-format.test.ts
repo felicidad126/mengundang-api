@@ -1,6 +1,6 @@
 // Fungsi format portal admin (portal/src/format.ts): murni, tanpa browser dan tanpa database.
 import { describe, expect, it } from 'vitest';
-import { formatBatasRsvp } from '../portal/src/format.js';
+import { cocokRsvp, formatBatasRsvp, kelompokkanAcara, saringRsvp } from '../portal/src/format.js';
 
 describe('formatBatasRsvp', () => {
   // Batas disimpan sebagai akhir hari di zona acara: tengah malam berikutnya, dalam UTC.
@@ -36,5 +36,64 @@ describe('formatBatasRsvp', () => {
 
   it('batas kosong menjadi tanda pisah', () => {
     expect(formatBatasRsvp(null, 'Asia/Jakarta')).toBe('–');
+  });
+});
+
+describe('kelompokkanAcara', () => {
+  const acara = (slug: string, tanggal_acara: string) => ({ slug, tanggal_acara });
+
+  it('Hari ini, lalu Akan datang terdekat dulu, lalu Sudah lewat terbaru dulu', () => {
+    const daftar = [
+      acara('bulan-depan', '2027-01-10'),
+      acara('kemarin', '2026-12-07'),
+      acara('hari-ini', '2026-12-08'),
+      acara('lusa', '2026-12-10'),
+      acara('tahun-lalu', '2025-12-08'),
+    ];
+    expect(kelompokkanAcara(daftar, '2026-12-08').map((k) => [k.status, k.acara.map((a) => a.slug)])).toEqual([
+      ['hari-ini', ['hari-ini']],
+      ['akan-datang', ['lusa', 'bulan-depan']],
+      ['lewat', ['kemarin', 'tahun-lalu']],
+    ]);
+  });
+
+  it('kelompok kosong tidak ikut', () => {
+    expect(kelompokkanAcara([acara('a', '2026-12-01')], '2026-12-08').map((k) => k.status)).toEqual(['lewat']);
+    expect(kelompokkanAcara([], '2026-12-08')).toEqual([]);
+  });
+});
+
+describe('cari RSVP', () => {
+  const budi = { nama: 'Budi Santoso', telepon: '6281234567890', kehadiran: 'hadir' as const };
+  const rt = { nama: 'Keluarga Pak RT 05', telepon: null, kehadiran: 'ragu' as const };
+  const zoe = { nama: 'Zoë Rahmawati', telepon: '6587654321', kehadiran: 'tidak' as const };
+
+  it.each([
+    ['', true],
+    ['   ', true],
+    ['budi', true],
+    ['SANTO', true],
+    ['0812', true],
+    ['+62 812-3456', true],
+    ['7890', true],
+    ['081299', false],
+    ['81', false],
+    ['siti', false],
+  ])('Budi Santoso / 6281234567890 dengan "%s" → %s', (kata, hasil) => {
+    expect(cocokRsvp(budi, kata)).toBe(hasil);
+  });
+
+  it('aksen diabaikan, dan angka di nama tetap cocok walau tanpa nomor', () => {
+    expect(cocokRsvp(zoe, 'zoe')).toBe(true);
+    expect(cocokRsvp(rt, '05')).toBe(true);
+    expect(cocokRsvp(rt, '0812')).toBe(false);
+  });
+
+  it('pilihan kehadiran dan kata pencarian digabung, urutan tetap', () => {
+    const daftar = [budi, rt, zoe];
+    expect(saringRsvp(daftar, 'semua', '')).toEqual(daftar);
+    expect(saringRsvp(daftar, 'semua', 'a')).toEqual([budi, rt, zoe]);
+    expect(saringRsvp(daftar, 'ragu', 'a')).toEqual([rt]);
+    expect(saringRsvp(daftar, 'hadir', 'zoe')).toEqual([]);
   });
 });
