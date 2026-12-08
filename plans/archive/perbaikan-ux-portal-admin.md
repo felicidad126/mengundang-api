@@ -1,8 +1,8 @@
 # Perbaikan UI/UX portal admin
 
 Status: **selesai 8 Desember 2026, diarsipkan.** Fase 1 di-merge (felicidad126/mengundang-api#5),
-Fase 2 di-merge (felicidad126/mengundang-api#6), Fase 3 di felicidad126/mengundang-api#7. Catatan
-pelaksanaan ada di akhir.
+Fase 2 di-merge (felicidad126/mengundang-api#6), Fase 3 di-merge (felicidad126/mengundang-api#7).
+Ketiganya dirilis ke produksi 8 Desember 2026. Catatan pelaksanaan ada di akhir.
 Sumber: review UI/UX portal admin 8 Desember 2026, 16 temuan (halaman review di claude.ai,
 https://claude.ai/artifact/WWWP9tEN44euwHrc6s2XZi). Nomor temuan di bawah mengikuti review itu.
 Repo: `felicidad126/mengundang-api`, branch `claude/wizardly-franklin-np42zg`.
@@ -194,14 +194,22 @@ diubah.
   0003_zona_acara` dengan image baru, lalu kembalikan digest.
 - Fase 2 dan 3 tanpa migrasi: cukup rilis ulang `api`. Bila ketiganya dirilis sekaligus, jalankan
   `migrate` lebih dulu seperti di atas.
+- **Selesai 8 Desember 2026:** ketiga fase dirilis sekaligus dari `9323aa1`, image
+  `ghcr.io/felicidad126/mengundang-api@sha256:eb2eff7440d4b4263d4c660026d11f98bc6344596971ac39b4e8d39289684a8d`.
+  Backup sebelum migrasi: `mengundang-produksi-20261208T094636Z.tar.gpg`; digest image sebelumnya
+  dicatat di server (`/root/mengundang-image-sebelumnya.txt`) untuk batal rilis. Hasil:
+  `Migrasi dipasang: 0003_zona_acara`; satu acara lama (`keren-malu`, batas 17:00 UTC) terisi
+  `Asia/Jakarta`, sesuai; `/api/health` ok. Diperiksa dari luar: portal yang tersaji sama dengan
+  hasil build `main` (`index-DLCXrokR.js`) dan memuat teks baru ketiga fase; API tamu dan `/acara.js`
+  tetap menjawab 200.
 
 ## Progres
 
 | Fase | Status |
 | --- | --- |
-| Fase 1 — batas RSVP, cincin fokus, kolom sandi | di-merge (felicidad126/mengundang-api#5); rilis migrasi 0003 menunggu pemilik |
-| Fase 2 — detail dan daftar acara | di-merge (felicidad126/mengundang-api#6) |
-| Fase 3 — form, keyboard, bahasa | PR felicidad126/mengundang-api#7 |
+| Fase 1 — batas RSVP, cincin fokus, kolom sandi | di-merge (felicidad126/mengundang-api#5); dirilis 8 Desember 2026 (migrasi 0003 terpasang) |
+| Fase 2 — detail dan daftar acara | di-merge (felicidad126/mengundang-api#6); dirilis 8 Desember 2026 |
+| Fase 3 — form, keyboard, bahasa | di-merge (felicidad126/mengundang-api#7); dirilis 8 Desember 2026 |
 
 Catatan Fase 1:
 - Baris batas RSVP pindah dari kartu "Pasang di undangan" ke kepala halaman detail. Acara tanpa
