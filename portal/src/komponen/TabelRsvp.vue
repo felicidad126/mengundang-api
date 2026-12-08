@@ -9,14 +9,23 @@ import type { Kehadiran, Rsvp } from '../tipe';
 import KotakGalat from './KotakGalat.vue';
 import { tanyaKonfirmasi } from './konfirmasi';
 
-const props = defineProps<{ slug: string }>();
+const props = defineProps<{ slug: string; zona: string }>();
 const emit = defineEmits<{ berubah: [] }>();
 
 const daftar = ref<Rsvp[]>([]);
 const memuat = ref(true);
 const galat = ref('');
 const saring = ref<Kehadiran | 'semua'>('semua');
-const zonaCsv = ref('Asia/Jakarta');
+// CSV memakai zona acara bila tidak dipilih lain.
+const zonaCsv = ref(props.zona);
+const ZONA_CSV = [
+  { nilai: 'Asia/Jakarta', label: 'WIB' },
+  { nilai: 'Asia/Makassar', label: 'WITA' },
+  { nilai: 'Asia/Jayapura', label: 'WIT' },
+];
+const pilihanZona = computed(() =>
+  ZONA_CSV.some((z) => z.nilai === props.zona) ? ZONA_CSV : [{ nilai: props.zona, label: props.zona }, ...ZONA_CSV],
+);
 
 const PILIHAN: { nilai: Kehadiran | 'semua'; label: string }[] = [
   { nilai: 'semua', label: 'Semua' },
@@ -79,9 +88,7 @@ onMounted(muat);
     <div class="ms-auto d-flex gap-2 align-items-center">
       <label for="zona-csv" class="visually-hidden">Zona waktu di CSV</label>
       <select id="zona-csv" v-model="zonaCsv" class="form-select form-select-sm w-auto">
-        <option value="Asia/Jakarta">WIB</option>
-        <option value="Asia/Makassar">WITA</option>
-        <option value="Asia/Jayapura">WIT</option>
+        <option v-for="z in pilihanZona" :key="z.nilai" :value="z.nilai">{{ z.label }}</option>
       </select>
       <a :href="alamatCsv" class="btn btn-sm" download><IconDownload :size="16" class="me-1" />Unduh CSV</a>
     </div>
