@@ -93,12 +93,13 @@ const adminSchema = {
 
 const acaraSchema = {
   type: 'object',
-  required: ['slug', 'nama', 'tanggal_acara', 'batas_rsvp', 'rsvp', 'hadir_orang', 'tidak', 'ragu', 'ucapan'],
+  required: ['slug', 'nama', 'tanggal_acara', 'batas_rsvp', 'zona', 'rsvp', 'hadir_orang', 'tidak', 'ragu', 'ucapan'],
   properties: {
     slug: { type: 'string' },
     nama: { type: 'string' },
     tanggal_acara: { type: 'string' },
     batas_rsvp: { type: ['string', 'null'], format: 'date-time' },
+    zona: { type: 'string' },
     rsvp: { type: 'integer' },
     hadir_orang: { type: 'integer' },
     tidak: { type: 'integer' },

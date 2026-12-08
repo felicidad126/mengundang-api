@@ -210,6 +210,7 @@ describe('kelola acara, RSVP, dan ucapan', () => {
         nama: 'Laras & Bima',
         tanggal_acara: '2099-12-12',
         batas_rsvp: '2099-12-05T16:00:00.000Z',
+        zona: 'Asia/Makassar',
         rsvp: 0,
         hadir_orang: 0,
         tidak: 0,
@@ -229,7 +230,7 @@ describe('kelola acara, RSVP, dan ucapan', () => {
       batas_rsvp: '',
       zona: 'Asia/Jakarta',
     });
-    expect(batasKosong.json().acara.batas_rsvp).toBe('2099-12-12T17:00:00.000Z');
+    expect(batasKosong.json().acara).toMatchObject({ batas_rsvp: '2099-12-12T17:00:00.000Z', zona: 'Asia/Jakarta' });
 
     for (const salah of [{ slug: 'Laras Bima' }, { tanggal: '2099-02-30' }, { zona: 'Bukan/Zona' }, { batas_rsvp: '2099-12-13' }]) {
       const res = await minta('POST', '/acara', cookie, { slug: 'ok', nama: 'A', tanggal: '2099-12-12', zona: 'Asia/Jakarta', ...salah });

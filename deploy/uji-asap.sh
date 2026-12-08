@@ -123,12 +123,20 @@ if "${compose[@]}" run --rm -T migrate node dist/db/migrate.js down >"$work/turu
   gagal "migrate down tanpa --konfirmasi seharusnya ditolak"
 fi
 grep -q 'DITOLAK' "$work/turun.log" || gagal "migrate down tanpa --konfirmasi: pesan tidak sesuai: $(cat "$work/turun.log")"
-# Migrasi terbaru menghapus tabel akun admin, yang sekarang berisi satu akun.
+# Migrasi terbaru (0003) hanya menghapus kolom zona acara, yang bisa dibaca ulang dari batas RSVP,
+# jadi boleh dibatalkan. Migrasi di bawahnya menghapus tabel akun admin, yang berisi satu akun.
+"${compose[@]}" run --rm -T migrate node dist/db/migrate.js down --konfirmasi 0003_zona_acara >"$work/turun.log" 2>&1 ||
+  gagal "migrate down 0003_zona_acara gagal: $(cat "$work/turun.log")"
 if "${compose[@]}" run --rm -T migrate node dist/db/migrate.js down --konfirmasi 0002_portal_admin >"$work/turun.log" 2>&1; then
   gagal "migrate down dengan data seharusnya ditolak tanpa --hapus-semua-data"
 fi
 grep -q 'hapus-semua-data' "$work/turun.log" || gagal "migrate down dengan data: pesan tidak sesuai: $(cat "$work/turun.log")"
-log "LULUS  migrate down ditolak tanpa konfirmasi dan bila masih ada data"
+"${compose[@]}" run --rm -T migrate node dist/db/migrate.js up >"$work/naik.log" 2>&1 ||
+  gagal "migrate up setelah turun gagal: $(cat "$work/naik.log")"
+# Acara uji-asap dibuat dengan zona bawaan (WIB), jadi zonanya terbaca ulang dari jam batasnya.
+zona=$("${compose[@]}" exec -T db psql -U mengundang -d mengundang -tAc "SELECT zona FROM acara WHERE slug = 'uji-asap'")
+[[ "$zona" == "Asia/Jakarta" ]] || gagal "zona acara tidak terisi ulang setelah 0003 naik lagi: '$zona'"
+log "LULUS  migrate down ditolak tanpa konfirmasi dan bila masih ada data; 0003 turun lalu naik lagi"
 
 log "Pengerasan"
 terbuka=$("${compose[@]}" port db 5432 2>/dev/null || true)

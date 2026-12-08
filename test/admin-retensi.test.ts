@@ -35,7 +35,7 @@ describe('acara:buat', () => {
       batasRsvp: '2026-12-05',
       zona: 'Asia/Makassar',
     });
-    expect(a).toMatchObject({ slug: 'laras-bima', nama: 'Laras & Bima', tanggal_acara: '2026-12-12' });
+    expect(a).toMatchObject({ slug: 'laras-bima', nama: 'Laras & Bima', tanggal_acara: '2026-12-12', zona: 'Asia/Makassar' });
     // 6 Des 00:00 WITA = 5 Des 16:00 UTC
     expect(a.batas_rsvp?.toISOString()).toBe('2026-12-05T16:00:00.000Z');
   });

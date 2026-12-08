@@ -44,10 +44,17 @@ export async function buatAcara(pool: pg.Pool, a: AcaraBaru) {
   }
   await pastikanZona(pool, a.zona);
   try {
-    const { rows } = await pool.query<{ id: number; slug: string; nama: string; tanggal_acara: string; batas_rsvp: Date }>(
-      `INSERT INTO acara (slug, nama, tanggal_acara, batas_rsvp)
-       VALUES ($1, $2, $3::date, ($4::date + 1)::timestamp AT TIME ZONE $5)
-       RETURNING id, slug, nama, tanggal_acara, batas_rsvp`,
+    const { rows } = await pool.query<{
+      id: number;
+      slug: string;
+      nama: string;
+      tanggal_acara: string;
+      batas_rsvp: Date;
+      zona: string;
+    }>(
+      `INSERT INTO acara (slug, nama, tanggal_acara, batas_rsvp, zona)
+       VALUES ($1, $2, $3::date, ($4::date + 1)::timestamp AT TIME ZONE $5, $5)
+       RETURNING id, slug, nama, tanggal_acara, batas_rsvp, zona`,
       [a.slug, a.nama.trim(), a.tanggal, a.batasRsvp ?? a.tanggal, a.zona],
     );
     return rows[0]!;
@@ -64,6 +71,8 @@ export interface RingkasanAcara {
   nama: string;
   tanggal_acara: string;
   batas_rsvp: Date | null;
+  /** Zona waktu acara (nama IANA); batas RSVP ditampilkan menurut zona ini. */
+  zona: string;
   rsvp: number;
   hadir_orang: number;
   tidak: number;
@@ -72,7 +81,7 @@ export interface RingkasanAcara {
 }
 
 const SQL_RINGKASAN = /* sql */ `
-     SELECT a.slug, a.nama, a.tanggal_acara, a.batas_rsvp,
+     SELECT a.slug, a.nama, a.tanggal_acara, a.batas_rsvp, a.zona,
             count(r.id)::int AS rsvp,
             coalesce(sum(coalesce(r.jumlah, 1)) FILTER (WHERE r.kehadiran = 'hadir'), 0)::int AS hadir_orang,
             count(r.id) FILTER (WHERE r.kehadiran = 'tidak')::int AS tidak,
