@@ -14,7 +14,13 @@ const menu = useTemplateRef('menu');
 const keluarSedang = ref(false);
 
 onClickOutside(menu, () => (menuTerbuka.value = false));
-onKeyStroke('Escape', () => (menuTerbuka.value = false));
+// Esc menutup menu; bila fokus ada di dalam menu, fokus kembali ke tombolnya.
+onKeyStroke('Escape', () => {
+  if (!menuTerbuka.value) return;
+  const diDalam = menu.value?.contains(document.activeElement);
+  menuTerbuka.value = false;
+  if (diDalam) menu.value?.querySelector<HTMLElement>('button')?.focus();
+});
 
 async function keluar() {
   keluarSedang.value = true;
@@ -63,7 +69,7 @@ const inisial = (nama: string) =>
               type="button"
               class="nav-link d-flex lh-1 p-1 px-2 btn btn-ghost-secondary"
               :aria-expanded="menuTerbuka"
-              aria-haspopup="menu"
+              aria-controls="menu-akun"
               @click="menuTerbuka = !menuTerbuka"
             >
               <span class="avatar avatar-sm bg-primary-lt">{{ inisial(adminAktif.nama) }}</span>
@@ -73,12 +79,12 @@ const inisial = (nama: string) =>
               </span>
               <IconChevronDown :size="16" class="ms-1 align-self-center" />
             </button>
-            <div v-if="menuTerbuka" class="dropdown-menu dropdown-menu-end dropdown-menu-arrow show" role="menu">
-              <RouterLink :to="{ name: 'ganti-sandi' }" class="dropdown-item" role="menuitem" @click="menuTerbuka = false">
+            <div v-if="menuTerbuka" id="menu-akun" class="dropdown-menu dropdown-menu-end dropdown-menu-arrow show">
+              <RouterLink :to="{ name: 'ganti-sandi' }" class="dropdown-item" @click="menuTerbuka = false">
                 <IconKey :size="18" class="dropdown-item-icon" />Ganti kata sandi
               </RouterLink>
               <div class="dropdown-divider" />
-              <button type="button" class="dropdown-item" role="menuitem" :disabled="keluarSedang" @click="keluar">
+              <button type="button" class="dropdown-item" :disabled="keluarSedang" @click="keluar">
                 <IconLogout :size="18" class="dropdown-item-icon" />Keluar
               </button>
             </div>

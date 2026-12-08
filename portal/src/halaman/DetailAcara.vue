@@ -21,7 +21,9 @@ const acara = ref<Acara | null>(null);
 const memuat = ref(true);
 const galat = ref('');
 const tidakAda = ref(false);
-const tab = ref<'rsvp' | 'ucapan'>('rsvp');
+type Tab = 'rsvp' | 'ucapan';
+// Tab yang dipilih tersimpan di alamat (#ucapan), jadi tetap terbuka setelah halaman dimuat ulang.
+const tab = ref<Tab>(route.hash === '#ucapan' ? 'ucapan' : 'rsvp');
 const baruDibuat = ref(route.query.baru === '1');
 
 const tag = computed(() => tagAcara(props.slug));
@@ -55,7 +57,27 @@ watch(
 
 function tutupPemberitahuan() {
   baruDibuat.value = false;
-  void router.replace({ query: {} });
+  void router.replace({ query: {}, hash: route.hash });
+}
+
+function pilihTab(t: Tab) {
+  tab.value = t;
+  void router.replace({ query: route.query, hash: t === 'ucapan' ? '#ucapan' : '' });
+}
+
+// Pola tab WAI-ARIA: panah kiri/kanan berpindah (melingkar), Home dan End ke ujung.
+function tombolTab(e: KeyboardEvent) {
+  const tujuan: Record<string, Tab> = {
+    ArrowRight: tab.value === 'rsvp' ? 'ucapan' : 'rsvp',
+    ArrowLeft: tab.value === 'rsvp' ? 'ucapan' : 'rsvp',
+    Home: 'rsvp',
+    End: 'ucapan',
+  };
+  const t = tujuan[e.key];
+  if (!t) return;
+  e.preventDefault();
+  pilihTab(t);
+  document.getElementById(`tab-${t}`)?.focus();
 }
 
 async function hapusAcara() {
@@ -80,7 +102,7 @@ async function hapusAcara() {
 <template>
   <div class="page-header d-print-none">
     <div class="container-xl">
-      <RouterLink :to="{ name: 'daftar-acara' }" class="d-inline-flex align-items-center mb-2 small link-secondary">
+      <RouterLink :to="{ name: 'daftar-acara' }" class="d-inline-flex align-items-center mb-2 small link-secondary tautan-kembali">
         <IconArrowLeft :size="16" class="me-1" />Semua acara
       </RouterLink>
       <template v-if="acara">
@@ -216,8 +238,10 @@ async function hapusAcara() {
                       :class="{ active: tab === 'rsvp' }"
                       role="tab"
                       :aria-selected="tab === 'rsvp'"
+                      :tabindex="tab === 'rsvp' ? 0 : -1"
                       aria-controls="panel-rsvp"
-                      @click="tab = 'rsvp'"
+                      @click="pilihTab('rsvp')"
+                      @keydown="tombolTab"
                     >
                       RSVP <span class="badge bg-secondary-lt ms-2">{{ acara.rsvp }}</span>
                     </button>
@@ -230,8 +254,10 @@ async function hapusAcara() {
                       :class="{ active: tab === 'ucapan' }"
                       role="tab"
                       :aria-selected="tab === 'ucapan'"
+                      :tabindex="tab === 'ucapan' ? 0 : -1"
                       aria-controls="panel-ucapan"
-                      @click="tab = 'ucapan'"
+                      @click="pilihTab('ucapan')"
+                      @keydown="tombolTab"
                     >
                       Ucapan <span class="badge bg-secondary-lt ms-2">{{ acara.ucapan }}</span>
                     </button>

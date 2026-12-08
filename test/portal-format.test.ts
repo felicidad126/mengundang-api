@@ -1,6 +1,6 @@
 // Fungsi format portal admin (portal/src/format.ts): murni, tanpa browser dan tanpa database.
 import { describe, expect, it } from 'vitest';
-import { cocokRsvp, formatBatasRsvp, kelompokkanAcara, saringRsvp } from '../portal/src/format.js';
+import { cocokRsvp, formatBatasRsvp, kelompokkanAcara, POLA_SLUG, saranSlug, saringRsvp } from '../portal/src/format.js';
 
 describe('formatBatasRsvp', () => {
   // Batas disimpan sebagai akhir hari di zona acara: tengah malam berikutnya, dalam UTC.
@@ -95,5 +95,25 @@ describe('cari RSVP', () => {
     expect(saringRsvp(daftar, 'semua', 'a')).toEqual([budi, rt, zoe]);
     expect(saringRsvp(daftar, 'ragu', 'a')).toEqual([rt]);
     expect(saringRsvp(daftar, 'hadir', 'zoe')).toEqual([]);
+  });
+});
+
+describe('saranSlug', () => {
+  it.each([
+    ['laras-bima', [], 'laras-bima-2'],
+    ['laras-bima', ['laras-bima-2', 'laras-bima-3'], 'laras-bima-4'],
+    ['laras-bima-2', [], 'laras-bima-3'],
+    ['laras-bima-2026', [], 'laras-bima-2026-2'],
+    ['2026', [], '2026-2'],
+  ])('%s (terpakai: %j) → %s', (slug, terpakai, hasil) => {
+    expect(saranSlug(slug, new Set(terpakai))).toBe(hasil);
+  });
+
+  it('tetap paling banyak 50 karakter dan tetap kode acara yang sah', () => {
+    const panjang = `${'a'.repeat(46)}-bcd`;
+    expect(saranSlug(panjang, new Set())).toBe(`${'a'.repeat(46)}-b-2`);
+    // Potongan yang berakhir tanda minus dirapikan dulu: 47 huruf a, lalu -2.
+    expect(saranSlug(`${'a'.repeat(47)}-bc`, new Set())).toBe(`${'a'.repeat(47)}-2`);
+    expect(saranSlug(`${'a'.repeat(47)}-b`, new Set())).toMatch(POLA_SLUG);
   });
 });

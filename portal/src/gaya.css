@@ -142,3 +142,24 @@
 .baris-kelompok th {
   background: var(--tblr-bg-surface-secondary);
 }
+
+/* Tautan "Semua acara": area sentuh 44 px tanpa menggeser tata letak. */
+.tautan-kembali {
+  position: relative;
+}
+.tautan-kembali::after {
+  content: '';
+  position: absolute;
+  inset: 50% -0.5rem auto;
+  height: 2.75rem;
+  transform: translateY(-50%);
+}
+
+/* Di HP, tombol dan kolom kecil setinggi tombol biasa (40 px) supaya mudah disentuh jempol. */
+@media (max-width: 575.98px) {
+  .btn-sm,
+  .form-select-sm,
+  .form-control-sm {
+    min-height: 2.5rem;
+  }
+}

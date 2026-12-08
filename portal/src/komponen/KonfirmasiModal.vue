@@ -24,6 +24,8 @@ const galat = ref('');
 const idKetik = useId();
 
 const bolehSetuju = computed(() => !props.ketikUlang || ketikan.value === props.ketikUlang);
+// Opsi focus-trap milik vue-final-modal: tanpa kolom ketik, fokus awal tetap bawaannya.
+const jebakFokus = props.ketikUlang ? { initialFocus: () => document.getElementById(idKetik) ?? undefined } : undefined;
 
 async function setuju(tutup: () => void) {
   if (!bolehSetuju.value || sedang.value) return;
@@ -42,7 +44,7 @@ async function setuju(tutup: () => void) {
 </script>
 
 <template>
-  <KotakModal :judul="judul" ukuran="sm">
+  <KotakModal :judul="judul" ukuran="sm" :focus-trap="jebakFokus">
     <template #default="{ tutup }">
       <form @submit.prevent="setuju(tutup)">
         <div class="modal-body">
