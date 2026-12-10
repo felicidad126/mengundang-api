@@ -2,9 +2,9 @@
 import { IconArrowLeft, IconCalendarOff, IconTrash } from '@tabler/icons-vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import DaftarUcapan from '../komponen/DaftarUcapan.vue';
 import KotakGalat from '../komponen/KotakGalat.vue';
-import TabelRsvp from '../komponen/TabelRsvp.vue';
+import RekapAcara from '../komponen/RekapAcara.vue';
+import TabRsvpUcapan from '../komponen/TabRsvpUcapan.vue';
 import TombolSalin from '../komponen/TombolSalin.vue';
 import { tanyaKonfirmasi } from '../komponen/konfirmasi';
 import { formatBatasRsvp, formatTanggalPanjang, LENCANA_STATUS, statusAcara } from '../format';
@@ -21,15 +21,12 @@ const acara = ref<Acara | null>(null);
 const memuat = ref(true);
 const galat = ref('');
 const tidakAda = ref(false);
-type Tab = 'rsvp' | 'ucapan';
-// Tab yang dipilih tersimpan di alamat (#ucapan), jadi tetap terbuka setelah halaman dimuat ulang.
-const tab = ref<Tab>(route.hash === '#ucapan' ? 'ucapan' : 'rsvp');
 const baruDibuat = ref(route.query.baru === '1');
 
 const tag = computed(() => tagAcara(props.slug));
 const rsvpDitutup = computed(() => !!acara.value?.batas_rsvp && new Date(acara.value.batas_rsvp) < new Date());
 // Petunjuk pemasangan lengkap hanya perlu saat acara baru dibuat atau tag belum terpakai (belum ada
-// RSVP maupun ucapan); setelah itu cukup satu baris, supaya daftar RSVP naik ke layar pertama.
+// RSVP maupun ucapan); setelah itu cukup tombol "Salin tag undangan" di kepala halaman.
 const kartuTagLengkap = computed(() => baruDibuat.value || (acara.value?.rsvp === 0 && acara.value?.ucapan === 0));
 
 async function muat() {
@@ -60,26 +57,6 @@ function tutupPemberitahuan() {
   void router.replace({ query: {}, hash: route.hash });
 }
 
-function pilihTab(t: Tab) {
-  tab.value = t;
-  void router.replace({ query: route.query, hash: t === 'ucapan' ? '#ucapan' : '' });
-}
-
-// Pola tab WAI-ARIA: panah kiri/kanan berpindah (melingkar), Home dan End ke ujung.
-function tombolTab(e: KeyboardEvent) {
-  const tujuan: Record<string, Tab> = {
-    ArrowRight: tab.value === 'rsvp' ? 'ucapan' : 'rsvp',
-    ArrowLeft: tab.value === 'rsvp' ? 'ucapan' : 'rsvp',
-    Home: 'rsvp',
-    End: 'ucapan',
-  };
-  const t = tujuan[e.key];
-  if (!t) return;
-  e.preventDefault();
-  pilihTab(t);
-  document.getElementById(`tab-${t}`)?.focus();
-}
-
 async function hapusAcara() {
   const a = acara.value;
   if (!a) return;
@@ -105,22 +82,29 @@ async function hapusAcara() {
       <RouterLink :to="{ name: 'daftar-acara' }" class="d-inline-flex align-items-center mb-2 small link-secondary tautan-kembali">
         <IconArrowLeft :size="16" class="me-1" />Semua acara
       </RouterLink>
-      <template v-if="acara">
-        <div class="page-pretitle">Acara · {{ acara.slug }}</div>
-        <h1 class="page-title">{{ acara.nama }}</h1>
-        <div class="text-secondary mt-1 d-flex flex-wrap align-items-center gap-2">
-          {{ formatTanggalPanjang(acara.tanggal_acara) }}
-          <span class="badge" :class="LENCANA_STATUS[statusAcara(acara.tanggal_acara)].kelas">
-            {{ LENCANA_STATUS[statusAcara(acara.tanggal_acara)].label }}
-          </span>
+      <div v-if="acara" class="row g-3 align-items-center">
+        <div class="col">
+          <h1 class="page-title">{{ acara.nama }}</h1>
+          <ul class="list-inline list-inline-dots keterangan-acara text-secondary mt-1 mb-0">
+            <li class="list-inline-item">
+              {{ formatTanggalPanjang(acara.tanggal_acara) }}
+              <span class="badge ms-1" :class="LENCANA_STATUS[statusAcara(acara.tanggal_acara)].kelas">
+                {{ LENCANA_STATUS[statusAcara(acara.tanggal_acara)].label }}
+              </span>
+            </li>
+            <li class="list-inline-item">
+              <template v-if="acara.batas_rsvp">
+                {{ rsvpDitutup ? 'RSVP ditutup' : 'RSVP dibuka sampai' }} {{ formatBatasRsvp(acara.batas_rsvp, acara.zona, true) }}
+              </template>
+              <template v-else>Tanpa batas RSVP</template>
+            </li>
+            <li class="list-inline-item">Kode <span class="font-monospace">{{ acara.slug }}</span></li>
+          </ul>
         </div>
-        <div class="text-secondary mt-1">
-          <template v-if="acara.batas_rsvp">
-            {{ rsvpDitutup ? 'RSVP ditutup' : 'RSVP dibuka sampai' }} {{ formatBatasRsvp(acara.batas_rsvp, acara.zona, true) }}
-          </template>
-          <template v-else>Tanpa batas RSVP</template>
+        <div v-if="!kartuTagLengkap" class="col-12 col-sm-auto">
+          <TombolSalin :teks="tag" label="Salin tag undangan" />
         </div>
-      </template>
+      </div>
       <div v-else-if="memuat" class="placeholder-glow" aria-busy="true" aria-label="Memuat acara">
         <span class="placeholder col-4 placeholder-lg" />
       </div>
@@ -152,53 +136,6 @@ async function hapusAcara() {
         </div>
 
         <div class="row row-cards">
-          <div class="col-6 col-lg">
-            <div class="card card-sm h-100">
-              <div class="card-body">
-                <div class="subheader">Tamu hadir</div>
-                <div class="h1 mb-0 d-flex align-items-baseline gap-1">
-                  {{ acara.hadir_orang }} <span class="fs-4 fw-normal text-secondary">orang</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="col-6 col-lg">
-            <div class="card card-sm h-100">
-              <div class="card-body">
-                <div class="subheader">Jawaban RSVP</div>
-                <div class="h1 mb-0">{{ acara.rsvp }}</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-6 col-lg">
-            <div class="card card-sm h-100">
-              <div class="card-body">
-                <div class="subheader">Tidak hadir</div>
-                <div class="h1 mb-0 d-flex align-items-baseline gap-1">
-                  {{ acara.tidak }} <span class="fs-4 fw-normal text-secondary">jawaban</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="col-6 col-lg">
-            <div class="card card-sm h-100">
-              <div class="card-body">
-                <div class="subheader">Masih ragu</div>
-                <div class="h1 mb-0 d-flex align-items-baseline gap-1">
-                  {{ acara.ragu }} <span class="fs-4 fw-normal text-secondary">jawaban</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="col-12 col-lg">
-            <div class="card card-sm h-100">
-              <div class="card-body">
-                <div class="subheader">Ucapan</div>
-                <div class="h1 mb-0">{{ acara.ucapan }}</div>
-              </div>
-            </div>
-          </div>
-
           <div v-if="kartuTagLengkap" class="col-12">
             <div class="card">
               <div class="card-header">
@@ -216,61 +153,13 @@ async function hapusAcara() {
               </div>
             </div>
           </div>
-          <div v-else class="col-12">
-            <div class="card">
-              <div class="card-body py-2 d-flex align-items-center gap-3">
-                <h2 class="card-title mb-0 tanpa-lipat">Tag undangan</h2>
-                <code class="kode-tag-singkat text-truncate flex-fill">{{ tag }}</code>
-                <TombolSalin :teks="tag" label="Salin tag" class="flex-shrink-0" />
-              </div>
-            </div>
+
+          <div class="col-12">
+            <RekapAcara :acara="acara" />
           </div>
 
           <div class="col-12">
-            <div class="card">
-              <div class="card-header">
-                <ul class="nav nav-tabs card-header-tabs" role="tablist">
-                  <li class="nav-item" role="presentation">
-                    <button
-                      id="tab-rsvp"
-                      type="button"
-                      class="nav-link"
-                      :class="{ active: tab === 'rsvp' }"
-                      role="tab"
-                      :aria-selected="tab === 'rsvp'"
-                      :tabindex="tab === 'rsvp' ? 0 : -1"
-                      aria-controls="panel-rsvp"
-                      @click="pilihTab('rsvp')"
-                      @keydown="tombolTab"
-                    >
-                      RSVP <span class="badge bg-secondary-lt ms-2">{{ acara.rsvp }}</span>
-                    </button>
-                  </li>
-                  <li class="nav-item" role="presentation">
-                    <button
-                      id="tab-ucapan"
-                      type="button"
-                      class="nav-link"
-                      :class="{ active: tab === 'ucapan' }"
-                      role="tab"
-                      :aria-selected="tab === 'ucapan'"
-                      :tabindex="tab === 'ucapan' ? 0 : -1"
-                      aria-controls="panel-ucapan"
-                      @click="pilihTab('ucapan')"
-                      @keydown="tombolTab"
-                    >
-                      Ucapan <span class="badge bg-secondary-lt ms-2">{{ acara.ucapan }}</span>
-                    </button>
-                  </li>
-                </ul>
-              </div>
-              <div v-if="tab === 'rsvp'" id="panel-rsvp" role="tabpanel" aria-labelledby="tab-rsvp">
-                <TabelRsvp :slug="acara.slug" :zona="acara.zona" @berubah="muat" />
-              </div>
-              <div v-else id="panel-ucapan" role="tabpanel" aria-labelledby="tab-ucapan">
-                <DaftarUcapan :slug="acara.slug" />
-              </div>
-            </div>
+            <TabRsvpUcapan :acara="acara" @berubah="muat" />
           </div>
 
           <div class="col-12">

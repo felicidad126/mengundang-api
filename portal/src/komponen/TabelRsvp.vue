@@ -4,7 +4,7 @@
 import { IconBrandWhatsapp, IconDownload, IconSearch, IconTrash, IconUsers } from '@tabler/icons-vue';
 import { useMediaQuery } from '@vueuse/core';
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue';
-import { formatTelepon, formatWaktu, LENCANA_KEHADIRAN, saringRsvp } from '../format';
+import { formatTelepon, formatWaktu, LENCANA_KEHADIRAN, saringRsvp, URUTAN_KEHADIRAN } from '../format';
 import { pesanGalat } from '../layanan/api';
 import { layananAdmin } from '../layanan/admin';
 import { beriTahu } from '../pemberitahuan';
@@ -37,7 +37,7 @@ const pilihanZona = computed(() =>
 // Label sama dengan pil kehadiran di tabel, supaya satu kosakata dipakai di semua tempat.
 const PILIHAN: { nilai: Kehadiran | 'semua'; label: string }[] = [
   { nilai: 'semua', label: 'Semua' },
-  ...(['hadir', 'ragu', 'tidak'] as const).map((k) => ({ nilai: k, label: LENCANA_KEHADIRAN[k].label })),
+  ...URUTAN_KEHADIRAN.map((k) => ({ nilai: k, label: LENCANA_KEHADIRAN[k].label })),
 ];
 
 const jumlahPer = computed(() => {
@@ -129,7 +129,10 @@ onMounted(muat);
         <select id="zona-csv" v-model="zonaCsv" class="form-select form-select-sm w-auto">
           <option v-for="z in pilihanZona" :key="z.nilai" :value="z.nilai">{{ z.label }}</option>
         </select>
-        <a :href="alamatCsv" class="btn btn-sm" download><IconDownload :size="16" class="me-1" />Unduh CSV</a>
+        <!-- Di HP hanya ikon, supaya saringan, zona, dan unduhan muat satu baris. -->
+        <a :href="alamatCsv" class="btn btn-sm" download aria-label="Unduh CSV" title="Unduh CSV">
+          <IconDownload :size="16" class="me-sm-1" /><span class="d-none d-sm-inline">Unduh CSV</span>
+        </a>
       </div>
     </div>
 
@@ -207,24 +210,11 @@ onMounted(muat);
     </div>
 
     <ul v-else class="list-group list-group-flush">
+      <!-- Sama dengan daftar ucapan: tindakan baris (hapus) di kanan atas, tombol WhatsApp di bawah. -->
       <li v-for="r in tampil" :key="r.id" class="list-group-item">
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
           <span class="fw-medium teks-tamu me-auto">{{ r.nama }}</span>
           <span class="badge" :class="LENCANA_KEHADIRAN[r.kehadiran].kelas">{{ LENCANA_KEHADIRAN[r.kehadiran].label }}</span>
-          <span v-if="jumlahOrang(r) !== null" class="text-secondary tanpa-lipat">{{ jumlahOrang(r) }} orang</span>
-        </div>
-        <a
-          v-if="r.telepon"
-          :href="`https://wa.me/${r.telepon}`"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn w-100 mt-2 tombol-sentuh"
-        >
-          <IconBrandWhatsapp :size="18" class="me-2 text-green" />{{ formatTelepon(r.telepon) }}
-        </a>
-        <p v-if="r.pesan" class="teks-tamu mt-2 mb-0">{{ r.pesan }}</p>
-        <div class="d-flex align-items-center gap-2 mt-1">
-          <span class="small text-secondary me-auto">Diubah {{ formatWaktu(r.diperbarui) }}</span>
           <button
             type="button"
             class="btn btn-ghost-secondary btn-icon tombol-hapus tombol-sentuh"
@@ -236,6 +226,19 @@ onMounted(muat);
             <IconTrash :size="18" />
           </button>
         </div>
+        <div class="small text-secondary">
+          <template v-if="jumlahOrang(r) !== null">{{ jumlahOrang(r) }} orang · </template>Diubah {{ formatWaktu(r.diperbarui) }}
+        </div>
+        <p v-if="r.pesan" class="teks-tamu mt-2 mb-0">{{ r.pesan }}</p>
+        <a
+          v-if="r.telepon"
+          :href="`https://wa.me/${r.telepon}`"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn tombol-sentuh mt-2"
+        >
+          <IconBrandWhatsapp :size="18" class="me-2 text-green" />{{ formatTelepon(r.telepon) }}
+        </a>
       </li>
     </ul>
   </div>

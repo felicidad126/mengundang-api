@@ -77,15 +77,15 @@ onMounted(muat);
                 <th>Acara</th>
                 <th>Tanggal</th>
                 <th class="d-none d-lg-table-cell">Batas RSVP</th>
-                <th class="text-end">Hadir</th>
-                <th class="text-end d-none d-md-table-cell">Tidak hadir</th>
-                <th class="text-end d-none d-md-table-cell">Masih ragu</th>
+                <!-- Satuan ada di judul kolom (jawaban atau orang), jadi selnya cukup angka. -->
+                <th class="text-end d-none d-md-table-cell">Jawaban RSVP</th>
+                <th class="text-end">Tamu hadir</th>
                 <th class="text-end d-none d-sm-table-cell">Ucapan</th>
               </tr>
             </thead>
             <tbody v-for="k in kelompok" :key="k.status">
               <tr class="baris-kelompok">
-                <th scope="rowgroup" colspan="7">{{ LENCANA_STATUS[k.status].label }}</th>
+                <th scope="rowgroup" colspan="6">{{ LENCANA_STATUS[k.status].label }}</th>
               </tr>
               <tr v-for="a in k.acara" :key="a.slug">
                 <td class="kolom-nama">
@@ -94,16 +94,8 @@ onMounted(muat);
                 </td>
                 <td class="tanpa-lipat">{{ formatTanggal(a.tanggal_acara) }}</td>
                 <td class="d-none d-lg-table-cell text-secondary tanpa-lipat">{{ a.batas_rsvp ? formatBatasRsvp(a.batas_rsvp, a.zona) : 'Tanpa batas' }}</td>
-                <td class="text-end tanpa-lipat">
-                  <span class="fw-medium">{{ a.hadir_orang }}</span>
-                  <span class="text-secondary small"> orang</span>
-                </td>
-                <td class="text-end d-none d-md-table-cell tanpa-lipat">
-                  {{ a.tidak }}<span class="text-secondary small"> jawaban</span>
-                </td>
-                <td class="text-end d-none d-md-table-cell tanpa-lipat">
-                  {{ a.ragu }}<span class="text-secondary small"> jawaban</span>
-                </td>
+                <td class="text-end d-none d-md-table-cell">{{ a.rsvp }}</td>
+                <td class="text-end fw-medium">{{ a.hadir_orang }}</td>
                 <td class="text-end d-none d-sm-table-cell">{{ a.ucapan }}</td>
               </tr>
             </tbody>
