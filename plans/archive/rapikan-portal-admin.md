@@ -1,6 +1,7 @@
 # Rapikan tata letak portal admin
 
-Status: **selesai di cabang 10 Desember 2026, PR dibuka; menunggu merge dan rilis.**
+Status: **selesai 10 Desember 2026.** Di-merge (felicidad126/mengundang-api#9) dan dirilis ke produksi
+hari yang sama. Catatan rilis ada di akhir.
 Lanjutan dari [`perbaikan-ux-portal-admin.md`](perbaikan-ux-portal-admin.md). Pemilik menilai portal
 masih berantakan setelah tiga fase itu dirilis.
 Repo: `felicidad126/mengundang-api`, branch `claude/sleepy-thompson-5lntnq`. Hanya `portal/`; API,
@@ -65,3 +66,13 @@ selebar baris di HP (kini selebar isinya, tetap 44 px tingginya).
 
 - Setelah PR di-merge dan image terbit: rilis seperti biasa (`docs/operasi.md`, "Rilis versi baru").
   Tidak ada migrasi.
+- **Selesai 10 Desember 2026:** dirilis dari `fd1e448`, image
+  `ghcr.io/felicidad126/mengundang-api@sha256:6d964e6f5ffe5f7cb8ab125902521b44a971fee4a15f3f3f72c62bce89648557`.
+  Backup sebelum `up`: `mengundang-produksi-20261210T120247Z.tar.gpg`; digest image sebelumnya
+  dicatat di server (`/root/mengundang-digest-sebelum-pr9.txt`) untuk batal rilis. Hasil: job
+  `migrate` mencetak "Skema sudah terbaru" (`0003_zona_acara` sudah terpasang 8 Desember), `api`
+  healthy, `/api/health` ok. nginx tidak dipasang ulang karena `deploy/` tidak berubah. Diperiksa dari
+  luar: portal yang tersaji sama dengan hasil build `main` (`index-DNgdAMvO.js`) dan memuat teks baru
+  ("Tamu hadir", "Salin tag undangan", "jawaban RSVP").
+- Batal rilis cukup dengan mengembalikan digest sebelumnya lalu `$DC up -d --wait`; tidak ada migrasi
+  yang perlu dibatalkan.
