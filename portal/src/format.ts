@@ -156,10 +156,14 @@ export const LENCANA_STATUS: Record<StatusAcara, { label: string; kelas: string 
   lewat: { label: 'Sudah lewat', kelas: 'bg-secondary-lt' },
 };
 
-export const LENCANA_KEHADIRAN: Record<Kehadiran, { label: string; kelas: string }> = {
-  hadir: { label: 'Hadir', kelas: 'bg-green-lt' },
-  ragu: { label: 'Masih ragu', kelas: 'bg-yellow-lt' },
-  tidak: { label: 'Tidak hadir', kelas: 'bg-secondary-lt' },
+/** Urutan kehadiran di semua tempat: rekap, saringan, dan daftar acara. */
+export const URUTAN_KEHADIRAN = ['hadir', 'ragu', 'tidak'] as const satisfies readonly Kehadiran[];
+
+/** Lencana di tabel, serta warna legenda dan batang rekap; satu warna per kehadiran. */
+export const LENCANA_KEHADIRAN: Record<Kehadiran, { label: string; kelas: string; legenda: string; batang: string }> = {
+  hadir: { label: 'Hadir', kelas: 'bg-green-lt', legenda: 'legend-green', batang: 'bg-green' },
+  ragu: { label: 'Masih ragu', kelas: 'bg-yellow-lt', legenda: 'legend-yellow', batang: 'bg-yellow' },
+  tidak: { label: 'Tidak hadir', kelas: 'bg-secondary-lt', legenda: 'legend-secondary', batang: 'bg-secondary' },
 };
 
 /** 6281234567890 → "+62 812-3456-7890" (perkiraan pengelompokan, hanya untuk dibaca). */

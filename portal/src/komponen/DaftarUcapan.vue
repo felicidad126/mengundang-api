@@ -69,7 +69,7 @@ onMounted(muat);
     </div>
     <ul class="list-group list-group-flush">
       <li v-for="u in daftar" :key="u.id" class="list-group-item" :class="{ 'bg-secondary-lt': !u.tampil }">
-        <div class="d-flex flex-wrap align-items-start gap-2">
+        <div class="d-flex align-items-start gap-2">
           <div class="flex-fill">
             <div class="d-flex flex-wrap align-items-center gap-2">
               <span class="fw-medium teks-tamu">{{ u.nama }}</span>
@@ -79,25 +79,27 @@ onMounted(muat);
             <p class="mb-0 mt-1 teks-tamu" :class="{ 'text-secondary': !u.tampil }">{{ u.pesan }}</p>
             <div v-if="galatUcapan.get(u.id)" class="text-danger mt-1" role="alert">{{ galatUcapan.get(u.id) }}</div>
           </div>
+          <!-- Tombol tetap di kanan atas; Sembunyikan dibuat tenang karena ada di setiap ucapan. Di HP hanya ikon
+               (nama tombol tetap dibacakan lewat aria-label), supaya teks ucapan tidak terjepit. -->
           <button
             v-if="u.tampil"
             type="button"
-            class="btn btn-sm"
+            class="btn btn-sm btn-ghost-secondary flex-shrink-0"
             :disabled="sedang.has(u.id)"
             :aria-label="`Sembunyikan ucapan dari ${u.nama}`"
             @click="aturTampil(u, false)"
           >
-            <IconEyeOff :size="16" class="me-1" />Sembunyikan
+            <IconEyeOff :size="16" class="me-sm-1" /><span class="d-none d-sm-inline">Sembunyikan</span>
           </button>
           <button
             v-else
             type="button"
-            class="btn btn-sm"
+            class="btn btn-sm flex-shrink-0"
             :disabled="sedang.has(u.id)"
             :aria-label="`Tampilkan lagi ucapan dari ${u.nama}`"
             @click="aturTampil(u, true)"
           >
-            <IconEye :size="16" class="me-1" />Tampilkan
+            <IconEye :size="16" class="me-sm-1" /><span class="d-none d-sm-inline">Tampilkan</span>
           </button>
         </div>
       </li>
