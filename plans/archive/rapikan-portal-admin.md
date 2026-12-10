@@ -45,6 +45,11 @@ Dilihat dari tangkapan layar 375 px dan 1440 px, terang dan gelap, dengan data c
 | R3 | Lebar batang rekap lewat `:style` | CSP `style-src 'self'` hanya memblokir atribut `style` di HTML, bukan CSSOM; diuji dengan CSP produksi, tanpa galat konsol |
 | R4 | Tanpa dependensi baru | Sama dengan K8 di rencana sebelumnya |
 
+Yang diganti dari Fase 2 rencana sebelumnya (felicidad126/mengundang-api#6): angka bersatuan di setiap
+sel daftar acara (kini satuan di judul kolom), dua kartu bersatuan Tidak hadir dan Masih ragu (kini satu
+kartu rekap), baris "Tag undangan · Salin tag" (kini tombol di kepala halaman), dan tombol WhatsApp
+selebar baris di HP (kini selebar isinya, tetap 44 px tingginya).
+
 ## Verifikasi (10 Desember 2026)
 
 - `pnpm lint`, `pnpm build` (termasuk `vue-tsc`), dan `pnpm test` (111 uji, PostgreSQL 16 lokal) lulus.
